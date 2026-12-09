@@ -109,7 +109,10 @@ function NS.InitOptions()
 
     CreateCheckbox(panel, "Shorten built-in chat channel labels", -174,
         function() return NS.db.shortenChannels end,
-        function(value) NS.db.shortenChannels = value end
+        function(value)
+            NS.db.shortenChannels = value
+            NS.ApplyChannelNames()
+        end
     )
     CreateCheckbox(panel, "Shorten world channel labels", -202,
         function() return NS.db.shortenWorldChannels end,

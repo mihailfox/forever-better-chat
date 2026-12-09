@@ -8,28 +8,28 @@ A chat quality-of-life addon for World of Warcraft Forever (client interface 160
 - Customize edit-box height and font size.
 - Shorten built-in channel labels, including distinct party, instance, and raid leader labels.
 - Shorten world-channel labels while preserving the zone or city name.
-- Alert when your character is mentioned with an \`@Name\` token in party, instance, raid, or guild chat.
+- Alert when your character is mentioned with an `@Name` token in party, instance, raid, or guild chat.
 - Use Blizzard's native autocomplete popup for mention selection.
 - Configure mention alert channels, sound, and tab flashing.
 
 ## Installation
 
-Copy the \`ForeverBetterChat\` folder into your game's \`Interface/AddOns\` directory.
+Copy the `ForeverBetterChat` folder into your game's `Interface/AddOns` directory.
 
 ## Configuration
 
-Use \`/fbc\` to open the options panel.
+Use `/fbc` to open the options panel.
 
-The default world-channel abbreviations are \`Gen\`, \`Tr\`, \`LD\`, \`LFG\`, and \`WD\`. For example, \`General - Orgrimmar\` is displayed as \`Gen-Orgrimmar\`, and \`Trade - Orgrimmar\` as \`Tr-Orgrimmar\`. Each abbreviation can be changed independently in the options.
+The default world-channel abbreviations are `Gen`, `Tr`, `LD`, `LFG`, and `WD`. For example, `General - Orgrimmar` is displayed as `Gen-Orgrimmar`, and `Trade - Orgrimmar` as `Tr-Orgrimmar`. Each abbreviation can be changed independently in the options.
 
 ## Mention behavior
 
-Type \`@Mihail\` in the chat edit box to display matching names. Selecting a result inserts \`@CharacterName\` and does not send the message. Matching is case-insensitive and requires a token boundary after the name.
+Type `@Mihail` in the chat edit box to display matching names. Selecting a result inserts `@CharacterName` and does not send the message. Matching is case-insensitive and requires a token boundary after the name.
 
 Alerts listen to party, instance, raid, raid-warning, guild, and officer chat events. Each group can be enabled or disabled separately.
 
 ## Development
 
-CI runs Lua 5.1 syntax validation, Luacheck, TOC validation, and ZIP packaging. Tagged releases attach \`ForeverBetterChat.zip\` to GitHub Releases.
+CI runs Lua 5.1 syntax validation, Luacheck, TOC validation, and ZIP packaging. Tagged releases attach `ForeverBetterChat.zip` to GitHub Releases.
 
 CurseForge publishing is intentionally disabled and no CurseForge upload step or credentials are configured.
