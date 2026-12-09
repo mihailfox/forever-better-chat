@@ -176,10 +176,12 @@ local function InstallMentionAutocomplete(editBox)
         return false
     end)
 
-    hooksecurefunc(editBox, "OnTextChanged", function(self, userInput)
+    -- These are frame scripts, not EditBox methods. Hook the script handlers
+    -- so the mention source is refreshed after Blizzard's own text-change logic.
+    editBox:HookScript("OnTextChanged", function(self, userInput)
         if userInput then UpdateMentionAutocomplete(self) end
     end)
-    hooksecurefunc(editBox, "OnEditFocusLost", function(self)
+    editBox:HookScript("OnEditFocusLost", function(self)
         self.fbcMentionAutocomplete = nil
         AutoCompleteEditBox_SetAutoCompleteSource(self, nil)
     end)
