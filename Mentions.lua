@@ -113,12 +113,23 @@ local function GetMentionResults(text, count, cursorPosition, allowFullMatch)
         results[#results + 1] = { name = playerName, priority = priority }
     end
 
-    -- Blizzard's native provider supplies character/account entries it knows.
+    -- Forever 1.60.1 expects numeric autocomplete flag masks. Request all
+    -- supported entry categories (guild, group, friends, online, etc.).
     if query ~= "" and C_AutoComplete and C_AutoComplete.GetAutoCompleteResults then
-        local allCharacters = AUTOCOMPLETE_LIST and AUTOCOMPLETE_LIST.ALL_CHARS
+        local includeFlags = AUTOCOMPLETE_FLAG_ALL or 0xFFFFFFFF
+        local excludeFlags = AUTOCOMPLETE_FLAG_NONE or 0
+        local nativeCursorPosition = tonumber(cursorPosition) or #query
+
+        -- The provider receives "@Name", but the native API receives "Name".
+        -- Adjust the cursor position to account for the removed @ prefix.
+        if text:sub(1, 1) == "@" then
+            nativeCursorPosition = nativeCursorPosition - 1
+        end
+        nativeCursorPosition = math.max(1, math.min(#query, nativeCursorPosition))
+
         local native = C_AutoComplete.GetAutoCompleteResults(
-            query, count or 8, cursorPosition or #query, allowFullMatch == true,
-            allCharacters and allCharacters.include, allCharacters and allCharacters.exclude
+            query, count or 8, nativeCursorPosition, allowFullMatch == true,
+            includeFlags, excludeFlags
         ) or {}
         for _, result in ipairs(native) do
             if result and result.name and result.name:lower():find("^" .. EscapePattern(query):lower()) then
