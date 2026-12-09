@@ -11,10 +11,37 @@ local function EscapePattern(value)
     return (value:gsub("([%(%)%.%%%+%-%*%?%[%]%^%$])", "%%%1"))
 end
 
+local function IsWordCharacter(character)
+    return character ~= "" and character:match("[%w_]") ~= nil
+end
+
+local function ContainsToken(message, token)
+    if type(message) ~= "string" or not token or token == "" then return false end
+
+    local lowerMessage = message:lower()
+    local lowerToken = token:lower()
+    local startAt = 1
+
+    while true do
+        local first, last = lowerMessage:find(lowerToken, startAt, true)
+        if not first then return false end
+
+        local before = first > 1 and lowerMessage:sub(first - 1, first - 1) or ""
+        local after = last < #lowerMessage and lowerMessage:sub(last + 1, last + 1) or ""
+        if not IsWordCharacter(before) and not IsWordCharacter(after) then
+            return true
+        end
+
+        startAt = first + 1
+    end
+end
+
 local function ContainsMention(message, playerName)
-    if type(message) ~= "string" or not playerName or playerName == "" then return false end
-    local pattern = "@" .. EscapePattern(playerName) .. "([^%w_]|$)"
-    return message:lower():find(pattern:lower()) ~= nil
+    return ContainsToken(message, "@" .. (playerName or ""))
+end
+
+local function ContainsBareName(message, playerName)
+    return ContainsToken(message, playerName)
 end
 
 local function PlayMentionSound()
@@ -54,7 +81,12 @@ end
 
 local function HandleChatEvent(_, event, message)
     if not NS.db or not NS.db.mentionAlerts.enabled or not NS.IsMentionChannel(event) then return end
-    if ContainsMention(message, NS.GetPlayerName()) then
+    local playerName = NS.GetPlayerName()
+    local alerts = NS.db.mentionAlerts
+    local mentioned = ContainsMention(message, playerName)
+        or (alerts.alertOnBareName and ContainsBareName(message, playerName))
+
+    if mentioned then
         PlayMentionSound()
         FlashConfiguredTabs(event)
     end

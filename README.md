@@ -5,11 +5,11 @@ A chat quality-of-life addon for World of Warcraft Forever (client interface 160
 ## Features
 
 - Move the chat edit box above the chat tabs, with an adjustable gap.
-- Customize edit-box height and font size with sliders; resize the background and focus textures to match.
+- Customize edit-box height (32–60 px, steps of 2) and font size (14–44 px, steps of 2) with sliders.
 - Shorten built-in channel labels, including distinct party, instance, and raid leader labels.
 - Shorten world-channel labels while preserving the zone or city name; choose abbreviations from dropdowns.
 - Choose the mention alert sound from a dropdown.
-- Alert when your character is mentioned with an `@Name` token in party, instance, raid, or guild chat.
+- Alert when your character is mentioned with an `@Name` token or by name alone in party, instance, raid, or guild chat.
 - Use Blizzard's native autocomplete popup for mention selection.
 - Configure mention alert channels, sound, and tab flashing.
 
@@ -27,7 +27,7 @@ The default world-channel abbreviations are `Gen`, `Tr`, `LD`, `LFG`, and `WD`. 
 
 Type `@Mihail` in the chat edit box to display matching names. Selecting a result inserts `@CharacterName` and does not send the message. Matching is case-insensitive and requires a token boundary after the name.
 
-Alerts listen to party, instance, raid, raid-warning, guild, and officer chat events. Each group can be enabled or disabled separately.
+Alerts listen to party, instance, raid, raid-warning, guild, and officer chat events. Each group can be enabled or disabled separately. A separate option controls whether a plain mention of your character name (without `@`) also triggers an alert.
 
 ## Development
 

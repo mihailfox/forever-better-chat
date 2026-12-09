@@ -35,12 +35,12 @@ local function ResizeEditBoxRegions(editBox, height)
 end
 
 local function GetEditBoxHeight()
-    return math.max(18, math.min(60, tonumber(NS.db.editBoxHeight) or 32))
+    return math.max(32, math.min(60, tonumber(NS.db.editBoxHeight) or 32))
 end
 
 local function ApplyEditBoxAppearance(editBox)
     local height = GetEditBoxHeight()
-    local fontSize = math.max(8, math.min(24, tonumber(NS.db.editBoxFontSize) or 14))
+    local fontSize = math.max(14, math.min(44, tonumber(NS.db.editBoxFontSize) or 14))
 
     -- SetHeight alone is not sufficient on this client: the stock edit box
     -- keeps its template anchors. Apply explicit opposing anchors below so

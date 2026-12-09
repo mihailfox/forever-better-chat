@@ -47,6 +47,8 @@ local function CreateSlider(parent, label, y, minimum, maximum, step, getter, se
     end
 
     local initialValue = tonumber(getter()) or minimum
+    initialValue = minimum + math.floor(((initialValue - minimum) / step) + 0.5) * step
+    initialValue = math.max(minimum, math.min(maximum, initialValue))
     slider:SetValue(initialValue)
     UpdateValue(slider:GetValue(), false)
     slider:SetScript("OnValueChanged", function(_, value)
@@ -125,7 +127,7 @@ function NS.InitOptions()
     end)
 
     local content = CreateFrame("Frame", nil, scrollFrame)
-    content:SetSize(560, 900)
+    content:SetSize(560, 930)
     content:SetPoint("TOPLEFT", scrollFrame, "TOPLEFT", 0, 0)
     scrollFrame:SetScrollChild(content)
 
@@ -145,14 +147,14 @@ function NS.InitOptions()
             NS.ApplyEditBoxPosition()
         end
     )
-    CreateSlider(content, "Edit box height (px):", -140, 18, 60, 1,
+    CreateSlider(content, "Edit box height (px):", -140, 32, 60, 2,
         function() return NS.db.editBoxHeight end,
         function(value)
             NS.db.editBoxHeight = value
             NS.ApplyEditBoxAppearance()
         end
     )
-    CreateSlider(content, "Edit box font size (px):", -198, 8, 24, 1,
+    CreateSlider(content, "Edit box font size (px):", -198, 14, 44, 2,
         function() return NS.db.editBoxFontSize end,
         function(value)
             NS.db.editBoxFontSize = value
@@ -246,14 +248,19 @@ function NS.InitOptions()
         function(value) NS.db.mentionAlerts.flashTabs = value end
     )
 
-    CreateSection(content, "Channels monitored for mentions", -670)
+    CreateCheckbox(content, "Also alert when my character name appears without @", -654,
+        function() return NS.db.mentionAlerts.alertOnBareName end,
+        function(value) NS.db.mentionAlerts.alertOnBareName = value end
+    )
+
+    CreateSection(content, "Channels monitored for mentions", -698)
     local channelOptions = {
         { key = "PARTY", label = "Party" },
         { key = "INSTANCE", label = "Instance" },
         { key = "RAID", label = "Raid" },
         { key = "GUILD", label = "Guild and Officer" },
     }
-    local y = -700
+    local y = -728
     for _, option in ipairs(channelOptions) do
         CreateCheckbox(content, option.label, y,
             function() return NS.db.mentionAlerts.alertChannels[option.key] end,
@@ -269,7 +276,7 @@ function NS.InitOptions()
         { label = "UI click", value = SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON or 856 },
         { label = "Menu open", value = SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPEN or 850 },
     }
-    CreateDropdown(content, "Mention sound:", -830, soundChoices,
+    CreateDropdown(content, "Mention sound:", -858, soundChoices,
         function() return NS.db.mentionAlerts.soundKit or 3081 end,
         function(value) NS.db.mentionAlerts.soundKit = value end,
         145

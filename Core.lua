@@ -21,6 +21,7 @@ local defaults = {
         enabled = true,
         sound = true,
         flashTabs = true,
+        alertOnBareName = true,
         alertChannels = {
             PARTY = true,
             INSTANCE = true,
@@ -99,6 +100,8 @@ init:SetScript("OnEvent", function(_, event, loadedName)
 
     ForeverBetterChatDB = ForeverBetterChatDB or {}
     CopyDefaults(defaults, ForeverBetterChatDB)
+    ForeverBetterChatDB.editBoxHeight = SnapSliderValue(ForeverBetterChatDB.editBoxHeight, 32, 60, 2)
+    ForeverBetterChatDB.editBoxFontSize = SnapSliderValue(ForeverBetterChatDB.editBoxFontSize, 14, 44, 2)
 
     -- Upgrade values that were supplied by the previous addon defaults.
     -- Preserve any different value in case the user has customized it.
