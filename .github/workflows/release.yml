@@ -2,8 +2,7 @@ name: GitHub Release
 
 on:
   push:
-    tags:
-      - "v*"
+    tags: ["v*"]
   workflow_dispatch:
     inputs:
       release_tag:
@@ -28,32 +27,29 @@ jobs:
         with:
           ref: ${{ inputs.release_tag || github.ref }}
           persist-credentials: false
-
       - name: Set up Lua 5.1
         uses: leafo/gh-actions-lua@v13
         with:
           luaVersion: "5.1.5"
-
       - name: Set up LuaRocks
         uses: leafo/gh-actions-luarocks@v6
         with:
           luarocksVersion: "3.13.0"
-
       - name: Set up Python
         uses: actions/setup-python@v6
         with:
           python-version: "3.x"
-
       - name: Install lint dependency
         run: luarocks install luacheck 1.2.0
-
       - name: Validate Lua and package addon
+        shell: bash
         run: |
           set -euo pipefail
-          for file in *.lua; do luac -p "$file"; done
-          luacheck --config .luacheckrc --no-color .
+          for file in Core.lua ChatLayout.lua ChannelNames.lua Mentions.lua Options.lua; do
+            luac -p "$file"
+          done
+          luacheck --config .luacheckrc --no-color Core.lua ChatLayout.lua ChannelNames.lua Mentions.lua Options.lua
           python3 scripts/validate_toc.py --package-output dist/ForeverBetterChat.zip
-
       - name: Validate tag matches addon version
         id: release
         env:
@@ -78,7 +74,6 @@ jobs:
             exit 1
           fi
           echo "tag=${TAG}" >> "${GITHUB_OUTPUT}"
-
       - name: Generate release notes
         env:
           RELEASE_TAG: ${{ steps.release.outputs.tag }}
@@ -92,7 +87,6 @@ jobs:
           if [[ ! -s dist/changelog.md ]]; then
             echo "Release ${RELEASE_TAG}" > dist/changelog.md
           fi
-
       - name: Create or update GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
