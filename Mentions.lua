@@ -37,10 +37,12 @@ local function ContainsToken(message, token)
 end
 
 local function ContainsMention(message, playerName)
-    return ContainsToken(message, "@" .. (playerName or ""))
+    if not playerName or playerName == "" then return false end
+    return ContainsToken(message, "@" .. playerName)
 end
 
 local function ContainsBareName(message, playerName)
+    if not playerName or playerName == "" then return false end
     return ContainsToken(message, playerName)
 end
 

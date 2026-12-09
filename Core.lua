@@ -61,6 +61,12 @@ local function CopyDefaults(source, target)
     end
 end
 
+local function SnapSliderValue(value, minimum, maximum, step)
+    local numeric = tonumber(value) or minimum
+    numeric = minimum + math.floor(((numeric - minimum) / step) + 0.5) * step
+    return math.max(minimum, math.min(maximum, numeric))
+end
+
 function NS.Print(message)
     DEFAULT_CHAT_FRAME:AddMessage("|cff66ccff[Forever Better Chat]|r " .. tostring(message))
 end
