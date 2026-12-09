@@ -1,5 +1,34 @@
 local _, NS = ...
 
+local function ResizeEditBoxRegions(editBox, height)
+    local name = editBox.GetName and editBox:GetName()
+    local regions = {
+        { "left", "Left" },
+        { "mid", "Mid" },
+        { "right", "Right" },
+        { "focusLeft", "FocusLeft" },
+        { "focusMid", "FocusMid" },
+        { "focusRight", "FocusRight" },
+    }
+
+    for _, regionInfo in ipairs(regions) do
+        local region = editBox[regionInfo[1]]
+        if not region and name then
+            region = _G[name .. regionInfo[2]]
+        end
+        if region and region.SetHeight then
+            region:SetHeight(height)
+        end
+    end
+
+    -- The language icon is another fixed-height region in the stock chat
+    -- edit-box template on this client.
+    local languageRegion = name and _G[name .. "Language"]
+    if languageRegion and languageRegion.SetHeight then
+        languageRegion:SetHeight(height)
+    end
+end
+
 local function ApplyEditBoxAppearance(editBox)
     local height = tonumber(NS.db.editBoxHeight) or 32
     local fontSize = tonumber(NS.db.editBoxFontSize) or 14
@@ -7,6 +36,7 @@ local function ApplyEditBoxAppearance(editBox)
     if editBox.SetHeight then
         editBox:SetHeight(height)
     end
+    ResizeEditBoxRegions(editBox, height)
 
     if editBox.GetFont and editBox.SetFont then
         local fontFile, _, fontFlags = editBox:GetFont()
@@ -29,13 +59,9 @@ local function ApplyEditBoxPosition(chatFrame)
 
         local verticalOffset = tonumber(NS.db.editBoxVerticalOffset) or 4
         editBox:ClearAllPoints()
-        -- Chat tabs sit immediately above the chat frame. Raising the edit
-        -- box by the tab height places its lower edge above the tab row.
         editBox:SetPoint("BOTTOMLEFT", chatFrame, "TOPLEFT", 0, tabHeight + verticalOffset)
         editBox:SetPoint("BOTTOMRIGHT", chatFrame, "TOPRIGHT", 0, tabHeight + verticalOffset)
     elseif chatFrame.UpdateEditBoxPosition then
-        -- Restore the client's own stock anchors. WoW Forever returns anchor
-        -- information as a table from GetPoint(), not the retail five-value tuple.
         chatFrame:UpdateEditBoxPosition()
     else
         editBox:ClearAllPoints()
@@ -43,6 +69,8 @@ local function ApplyEditBoxPosition(chatFrame)
         editBox:SetPoint("TOPRIGHT", chatFrame, "BOTTOMRIGHT", 0, -4)
     end
 
+    -- Resize after anchors are restored because the stock position updater can
+    -- also reset the edit box's geometry on some client builds.
     ApplyEditBoxAppearance(editBox)
 end
 

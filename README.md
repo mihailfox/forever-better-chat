@@ -5,9 +5,10 @@ A chat quality-of-life addon for World of Warcraft Forever (client interface 160
 ## Features
 
 - Move the chat edit box above the chat tabs, with an adjustable gap.
-- Customize edit-box height and font size.
+- Customize edit-box height and font size with sliders; resize the background and focus textures to match.
 - Shorten built-in channel labels, including distinct party, instance, and raid leader labels.
-- Shorten world-channel labels while preserving the zone or city name.
+- Shorten world-channel labels while preserving the zone or city name; choose abbreviations from dropdowns.
+- Choose the mention alert sound from a dropdown.
 - Alert when your character is mentioned with an `@Name` token in party, instance, raid, or guild chat.
 - Use Blizzard's native autocomplete popup for mention selection.
 - Configure mention alert channels, sound, and tab flashing.
@@ -20,7 +21,7 @@ Copy the `ForeverBetterChat` folder into your game's `Interface/AddOns` director
 
 Use `/fbc` to open the options panel.
 
-The default world-channel abbreviations are `Gen`, `Tr`, `LD`, `LFG`, and `WD`. For example, `General - Orgrimmar` is displayed as `Gen-Orgrimmar`, and `Trade - Orgrimmar` as `Tr-Orgrimmar`. Each abbreviation can be changed independently in the options.
+The default world-channel abbreviations are `Gen`, `Tr`, `LD`, `LFG`, and `WD`. For example, `General - Orgrimmar` is displayed as `Gen-Orgrimmar`, and `Trade - Orgrimmar` as `Tr-Orgrimmar`.
 
 ## Mention behavior
 

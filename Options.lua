@@ -17,45 +17,87 @@ local function CreateSection(parent, label, y)
     heading:SetText(label)
 end
 
-local function CreateInput(parent, label, y, getter, setter, options)
-    options = options or {}
-
+local function CreateSlider(parent, label, y, minimum, maximum, step, getter, setter)
     local labelText = parent:CreateFontString(nil, "ARTWORK", "GameFontNormal")
     labelText:SetPoint("TOPLEFT", 18, y)
     labelText:SetText(label)
 
-    local input = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
-    input:SetSize(options.width or 76, 22)
-    input:SetPoint("TOPLEFT", parent, "TOPLEFT", options.inputX or 205, y)
-    input:SetAutoFocus(false)
-    if options.numeric then
-        input:SetNumeric(true)
-    end
-    if input.SetMaxLetters and options.maxLetters then
-        input:SetMaxLetters(options.maxLetters)
-    end
-    input:SetText(tostring(getter() or ""))
+    local valueText = parent:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+    valueText:SetPoint("TOPLEFT", 390, y)
+    valueText:SetWidth(55)
+    valueText:SetJustifyH("RIGHT")
 
-    local function Commit(self)
-        local text = self:GetText() or ""
-        if options.numeric then
-            local value = tonumber(text)
-            if value then
-                value = math.floor(value + 0.5)
-                value = math.max(options.minimum or value, math.min(options.maximum or value, value))
-                setter(value)
-            end
-        else
-            text = text:gsub("^%s+", ""):gsub("%s+$", "")
-            setter(text)
+    local slider = CreateFrame("Slider", nil, parent, "OptionsSliderTemplate")
+    slider:SetPoint("TOPLEFT", parent, "TOPLEFT", 18, y - 22)
+    slider:SetWidth(350)
+    slider:SetHeight(16)
+    slider:SetMinMaxValues(minimum, maximum)
+    slider:SetValueStep(step)
+    if slider.SetObeyStepOnDrag then
+        slider:SetObeyStepOnDrag(true)
+    end
+
+    local function UpdateValue(value, apply)
+        local snapped = minimum + math.floor(((value - minimum) / step) + 0.5) * step
+        snapped = math.max(minimum, math.min(maximum, snapped))
+        valueText:SetText(string.format("%.0f", snapped))
+        if apply then
+            setter(snapped)
         end
-        self:ClearFocus()
-        self:SetText(tostring(getter() or ""))
     end
 
-    input:SetScript("OnEnterPressed", Commit)
-    input:SetScript("OnEditFocusLost", Commit)
-    return input
+    local initialValue = tonumber(getter()) or minimum
+    slider:SetValue(initialValue)
+    UpdateValue(slider:GetValue(), false)
+    slider:SetScript("OnValueChanged", function(self, value)
+        UpdateValue(value, true)
+    end)
+
+    return slider
+end
+
+local function CreateDropdown(parent, label, y, choices, getter, setter, width)
+    local labelText = parent:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+    labelText:SetPoint("TOPLEFT", 18, y)
+    labelText:SetText(label)
+
+    local dropdown = CreateFrame("Frame", nil, parent, "UIDropDownMenuTemplate")
+    dropdown:SetPoint("TOPLEFT", parent, "TOPLEFT", 190, y + 5)
+    UIDropDownMenu_SetWidth(dropdown, width or 135)
+    UIDropDownMenu_JustifyText(dropdown, "LEFT")
+
+    local function FindChoice(value)
+        for _, choice in ipairs(choices) do
+            if choice.value == value then
+                return choice
+            end
+        end
+        return nil
+    end
+
+    UIDropDownMenu_Initialize(dropdown, function(self, level)
+        for _, choice in ipairs(choices) do
+            local choiceValue = choice.value
+            local choiceLabel = choice.label
+            local info = UIDropDownMenu_CreateInfo()
+            info.text = choiceLabel
+            info.value = choiceValue
+            info.checked = getter() == choiceValue
+            info.func = function()
+                setter(choiceValue)
+                UIDropDownMenu_SetSelectedValue(dropdown, choiceValue)
+                UIDropDownMenu_SetText(dropdown, choiceLabel)
+            end
+            UIDropDownMenu_AddButton(info, level)
+        end
+    end)
+
+    local currentValue = getter()
+    local currentChoice = FindChoice(currentValue)
+    UIDropDownMenu_SetSelectedValue(dropdown, currentValue)
+    UIDropDownMenu_SetText(dropdown, currentChoice and currentChoice.label or tostring(currentValue or ""))
+
+    return dropdown
 end
 
 function NS.OpenOptions()
@@ -83,7 +125,7 @@ function NS.InitOptions()
     end)
 
     local content = CreateFrame("Frame", nil, scrollFrame)
-    content:SetSize(560, 780)
+    content:SetSize(560, 900)
     content:SetPoint("TOPLEFT", scrollFrame, "TOPLEFT", 0, 0)
     scrollFrame:SetScrollChild(content)
 
@@ -96,83 +138,122 @@ function NS.InitOptions()
         end
     )
 
-    CreateInput(content, "Gap above chat tabs (px):", -78,
+    CreateSlider(content, "Gap above chat tabs (px):", -82, 0, 100, 1,
         function() return NS.db.editBoxVerticalOffset end,
         function(value)
             NS.db.editBoxVerticalOffset = value
             NS.ApplyEditBoxPosition()
-        end,
-        { numeric = true, minimum = 0, maximum = 100, inputX = 205 }
+        end
     )
-    CreateInput(content, "Edit box height (px):", -108,
+    CreateSlider(content, "Edit box height (px):", -140, 18, 60, 1,
         function() return NS.db.editBoxHeight end,
         function(value)
             NS.db.editBoxHeight = value
             NS.ApplyEditBoxAppearance()
-        end,
-        { numeric = true, minimum = 18, maximum = 60, inputX = 205 }
+        end
     )
-    CreateInput(content, "Edit box font size (px):", -138,
+    CreateSlider(content, "Edit box font size (px):", -198, 8, 24, 1,
         function() return NS.db.editBoxFontSize end,
         function(value)
             NS.db.editBoxFontSize = value
             NS.ApplyEditBoxAppearance()
-        end,
-        { numeric = true, minimum = 8, maximum = 24, inputX = 205 }
+        end
     )
 
-    CreateCheckbox(content, "Shorten built-in chat channel labels", -174,
+    CreateCheckbox(content, "Shorten built-in chat channel labels", -250,
         function() return NS.db.shortenChannels end,
         function(value)
             NS.db.shortenChannels = value
             NS.ApplyChannelNames()
         end
     )
-    CreateCheckbox(content, "Shorten world channel labels", -202,
+    CreateCheckbox(content, "Shorten world channel labels", -278,
         function() return NS.db.shortenWorldChannels end,
         function(value) NS.db.shortenWorldChannels = value end
     )
 
-    CreateSection(content, "World channel abbreviations (zone names are preserved)", -240)
+    CreateSection(content, "World channel abbreviations", -320)
     local worldChannelOptions = {
-        { key = "General", label = "General" },
-        { key = "Trade", label = "Trade" },
-        { key = "LocalDefense", label = "Local defense" },
-        { key = "LookingForGroup", label = "Looking for group" },
-        { key = "WorldDefense", label = "World defense" },
+        {
+            key = "General",
+            label = "General:",
+            choices = {
+                { label = "Gen", value = "Gen" },
+                { label = "G", value = "G" },
+                { label = "General", value = "General" },
+            },
+        },
+        {
+            key = "Trade",
+            label = "Trade:",
+            choices = {
+                { label = "Tr", value = "Tr" },
+                { label = "T", value = "T" },
+                { label = "Trade", value = "Trade" },
+            },
+        },
+        {
+            key = "LocalDefense",
+            label = "Local defense:",
+            choices = {
+                { label = "LD", value = "LD" },
+                { label = "Def", value = "Def" },
+                { label = "Local", value = "Local" },
+            },
+        },
+        {
+            key = "LookingForGroup",
+            label = "Looking for group:",
+            choices = {
+                { label = "LFG", value = "LFG" },
+                { label = "LF", value = "LF" },
+                { label = "Group", value = "Group" },
+            },
+        },
+        {
+            key = "WorldDefense",
+            label = "World defense:",
+            choices = {
+                { label = "WD", value = "WD" },
+                { label = "WDef", value = "WDef" },
+                { label = "World", value = "World" },
+            },
+        },
     }
-    local worldY = -270
+
+    local worldY = -350
     for _, option in ipairs(worldChannelOptions) do
-        CreateInput(content, option.label .. ":", worldY,
-            function() return NS.db.worldChannelNames[option.key] end,
-            function(value) NS.db.worldChannelNames[option.key] = value end,
-            { maxLetters = 8, inputX = 205 }
+        local key = option.key
+        CreateDropdown(content, option.label, worldY, option.choices,
+            function() return NS.db.worldChannelNames[key] end,
+            function(value) NS.db.worldChannelNames[key] = value end,
+            120
         )
-        worldY = worldY - 28
+        worldY = worldY - 34
     end
 
-    CreateSection(content, "Mention alerts", -426)
-    CreateCheckbox(content, "Enable @character-name alerts", -456,
+    CreateSection(content, "Mention alerts", -540)
+    CreateCheckbox(content, "Enable @character-name alerts", -570,
         function() return NS.db.mentionAlerts.enabled end,
         function(value) NS.db.mentionAlerts.enabled = value end
     )
-    CreateCheckbox(content, "Play a sound when I am mentioned", -484,
+    CreateCheckbox(content, "Play a sound when I am mentioned", -598,
         function() return NS.db.mentionAlerts.sound end,
         function(value) NS.db.mentionAlerts.sound = value end
     )
-    CreateCheckbox(content, "Flash chat tabs that receive the mentioning message", -512,
+    CreateCheckbox(content, "Flash chat tabs that receive the mentioning message", -626,
         function() return NS.db.mentionAlerts.flashTabs end,
         function(value) NS.db.mentionAlerts.flashTabs = value end
     )
 
-    CreateSection(content, "Channels monitored for mentions", -556)
+    CreateSection(content, "Channels monitored for mentions", -670)
     local channelOptions = {
         { key = "PARTY", label = "Party" },
         { key = "INSTANCE", label = "Instance" },
         { key = "RAID", label = "Raid" },
         { key = "GUILD", label = "Guild and Officer" },
     }
-    local y = -586
+    local y = -700
     for _, option in ipairs(channelOptions) do
         CreateCheckbox(content, option.label, y,
             function() return NS.db.mentionAlerts.alertChannels[option.key] end,
@@ -181,26 +262,18 @@ function NS.InitOptions()
         y = y - 28
     end
 
-    local soundLabel = content:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-    soundLabel:SetPoint("TOPLEFT", 18, y - 8)
-    soundLabel:SetText("Sound kit ID:")
-
-    local soundInput = CreateFrame("EditBox", nil, content, "InputBoxTemplate")
-    soundInput:SetSize(70, 22)
-    soundInput:SetPoint("LEFT", soundLabel, "RIGHT", 8, 0)
-    soundInput:SetAutoFocus(false)
-    soundInput:SetNumeric(true)
-    soundInput:SetText(tostring(NS.db.mentionAlerts.soundKit or 3081))
-    soundInput:SetScript("OnEnterPressed", function(self)
-        local value = tonumber(self:GetText())
-        if value and value > 0 then
-            NS.db.mentionAlerts.soundKit = value
-        end
-        self:ClearFocus()
-    end)
-    soundInput:SetScript("OnEditFocusLost", function(self)
-        self:SetText(tostring(NS.db.mentionAlerts.soundKit or 3081))
-    end)
+    local soundChoices = {
+        { label = "Default alert (3081)", value = 3081 },
+        { label = "Raid warning", value = SOUNDKIT and SOUNDKIT.RAID_WARNING or 8959 },
+        { label = "Level up", value = SOUNDKIT and SOUNDKIT.LEVELUP or 888 },
+        { label = "UI click", value = SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON or 856 },
+        { label = "Menu open", value = SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPEN or 850 },
+    }
+    CreateDropdown(content, "Mention sound:", -830, soundChoices,
+        function() return NS.db.mentionAlerts.soundKit or 3081 end,
+        function(value) NS.db.mentionAlerts.soundKit = value end,
+        145
+    )
 
     if Settings and Settings.RegisterCanvasLayoutCategory then
         local category = Settings.RegisterCanvasLayoutCategory(panel, panel.name)
