@@ -176,24 +176,24 @@ local function CreateHomePanel()
         "Configure the chat input box, channel labels, and mention notifications. Select a section below or expand Forever Better Chat in the Settings sidebar."
     )
 
-    local layoutButton = CreateNavigationButton(
+    CreateNavigationButton(
         panel, 18, -100, "Chat Layout",
         "Position the chat input box and adjust its size and font.",
         "layoutCategoryID", "layoutPanel"
     )
-    local channelButton = CreateNavigationButton(
+    CreateNavigationButton(
         panel, 270, -100, "Channel Labels",
         "Control built-in channel abbreviations and world-channel names.",
         "channelCategoryID", "channelPanel"
     )
-    CreateNavigationButton(
+    local mentionButton = CreateNavigationButton(
         panel, 18, -190, "Mentions",
         "Configure @mention autocomplete, alert behavior, monitored channels, and sound.",
         "mentionCategoryID", "mentionPanel"
     )
 
     local footer = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-    footer:SetPoint("TOPLEFT", layoutButton, "BOTTOMLEFT", 3, -55)
+    footer:SetPoint("TOPLEFT", mentionButton, "BOTTOMLEFT", 3, -28)
     footer:SetWidth(470)
     footer:SetText("Changes are saved automatically to your Forever Better Chat profile.")
     return panel
