@@ -20,28 +20,39 @@ concurrency:
 
 jobs:
   validate:
-    name: Validate addon
-    uses: ./.github/workflows/ci.yml
-
-  release:
-    name: Package and attach GitHub Release ZIP
-    needs: validate
+    name: Validate tagged source
     runs-on: ubuntu-latest
-    timeout-minutes: 10
     steps:
       - name: Check out tagged source
         uses: actions/checkout@v7
         with:
           ref: ${{ inputs.release_tag || github.ref }}
-          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Lua 5.1
+        uses: leafo/gh-actions-lua@v13
+        with:
+          luaVersion: "5.1.5"
+
+      - name: Set up LuaRocks
+        uses: leafo/gh-actions-luarocks@v6
+        with:
+          luarocksVersion: "3.13.0"
 
       - name: Set up Python
         uses: actions/setup-python@v6
         with:
           python-version: "3.x"
 
-      - name: Build release ZIP
-        run: python3 scripts/validate_toc.py --package-output dist/ForeverBetterChat.zip
+      - name: Install lint dependency
+        run: luarocks install luacheck 1.2.0
+
+      - name: Validate Lua and package addon
+        run: |
+          set -euo pipefail
+          for file in *.lua; do luac -p "$file"; done
+          luacheck --config .luacheckrc --no-color .
+          python3 scripts/validate_toc.py --package-output dist/ForeverBetterChat.zip
 
       - name: Validate tag matches addon version
         id: release
@@ -67,7 +78,6 @@ jobs:
             exit 1
           fi
           echo "tag=${TAG}" >> "${GITHUB_OUTPUT}"
-          echo "version=${TAG_VERSION}" >> "${GITHUB_OUTPUT}"
 
       - name: Generate release notes
         env:

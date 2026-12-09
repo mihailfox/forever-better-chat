@@ -26,7 +26,6 @@ local function Filter(_, event, message, ...)
         return false
     end
 
-    -- Shorten the localized leading channel label, preserving sender and body.
     local updated, count = message:gsub("^(%s*%[)[^%]]+(%])", "%1" .. short .. "%2", 1)
     if count > 0 then
         return false, updated, ...

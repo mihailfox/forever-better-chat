@@ -63,7 +63,6 @@ local function FlashConfiguredTabs(event)
     if not NS.db.mentionAlerts.flashTabs then
         return
     end
-
     for index = 1, (NUM_CHAT_WINDOWS or 10) do
         local chatFrame = _G["ChatFrame" .. index]
         if FrameReceivesEvent(chatFrame, event) then
@@ -159,29 +158,31 @@ local function UpdateMentionAutocomplete(editBox)
     AutoComplete_Update(editBox, queryText, #queryText)
 end
 
-local function ReplaceMentionWithSelection(editBox, fullText, nameInfo, ambiguatedName)
-    if not editBox.fbcMentionAutocomplete or not editBox.fbcMentionStart then
-        return false
-    end
-
-    local text = editBox:GetText() or ""
-    local startAt = editBox.fbcMentionStart
-    local cursor = editBox.GetUTF8CursorPosition and editBox:GetUTF8CursorPosition() or #text
-    local suffix = text:sub(cursor + 1)
-    local selectedName = ambiguatedName
-    local newText = text:sub(1, startAt - 1) .. "@" .. selectedName .. suffix
-    editBox:SetText(newText)
-    editBox:SetCursorPosition(#newText - #suffix)
-    editBox.fbcMentionAutocomplete = nil
-    AutoCompleteEditBox_SetAutoCompleteSource(editBox, nil)
-    return true
-end
-
 local function InstallMentionAutocomplete(editBox)
     if not editBox or editBox.fbcMentionHooks then
         return
     end
     editBox.fbcMentionHooks = true
+    local previousCallback = editBox.customAutoCompleteFunction
+    AutoCompleteEditBox_SetCustomAutoCompleteFunction(editBox, function(self, fullText, nameInfo, ambiguatedName)
+        if self.fbcMentionAutocomplete and self.fbcMentionStart then
+            local currentText = self:GetText() or ""
+            local cursor = self.GetUTF8CursorPosition and self:GetUTF8CursorPosition() or #currentText
+            local suffix = currentText:sub(cursor + 1)
+            local insertName = ambiguatedName or nameInfo.name
+            local replaced = currentText:sub(1, self.fbcMentionStart - 1) .. "@" .. insertName .. " " .. suffix
+            self:SetText(replaced)
+            self:SetCursorPosition(#replaced - #suffix)
+            self.fbcMentionAutocomplete = nil
+            AutoCompleteEditBox_SetAutoCompleteSource(self, nil)
+            return true
+        end
+        if previousCallback then
+            return previousCallback(self, fullText, nameInfo, ambiguatedName)
+        end
+        return false
+    end)
+
     hooksecurefunc(editBox, "OnTextChanged", function(self, userInput)
         if userInput then
             UpdateMentionAutocomplete(self)
@@ -222,20 +223,77 @@ function NS.InitMentions()
     installer:SetScript("OnEvent", InstallAllEditBoxes)
     InstallAllEditBoxes()
 
-    -- Hook the Blizzard selection callback so the chosen autocomplete result
-    -- replaces only the @token instead of replacing all text in the edit box.
-    if AutoCompleteButton_OnClick and not NS.autoCompleteClickHook then
-        NS.autoCompleteClickHook = true
-        hooksecurefunc("AutoCompleteButton_OnClick", function(button)
-            local autoComplete = button:GetParent()
-            local editBox = autoComplete and autoComplete.parent
-            if not editBox or not editBox.fbcMentionAutocomplete then
-                return
-            end
-            local selected = button.nameInfo and button.nameInfo.name
-            if selected then
-                ReplaceMentionWithSelection(editBox, nil, button.nameInfo, Ambiguate and Ambiguate(selected, "none") or selected)
+    -- Blizzard calls this custom function from the built-in Tab handler when
+    -- the autocomplete popup has no selected result. Selecting from the popup
+    -- is handled by customAutoCompleteFunction below.
+    hooksecurefunc("AutoCompleteEditBox_SetCustomAutoCompleteFunction", function() end)
+endlocal function InstallMentionAutocomplete(editBox)
+    if not editBox or editBox.fbcMentionHooks then
+        return
+    end
+    editBox.fbcMentionHooks = true
+    local previousCallback = editBox.customAutoCompleteFunction
+    AutoCompleteEditBox_SetCustomAutoCompleteFunction(editBox, function(self, fullText, nameInfo, ambiguatedName)
+        if self.fbcMentionAutocomplete and self.fbcMentionStart then
+            local currentText = self:GetText() or ""
+            local cursor = self.GetUTF8CursorPosition and self:GetUTF8CursorPosition() or #currentText
+            local suffix = currentText:sub(cursor + 1)
+            local insertName = ambiguatedName or nameInfo.name
+            local replaced = currentText:sub(1, self.fbcMentionStart - 1) .. "@" .. insertName .. " " .. suffix
+            self:SetText(replaced)
+            self:SetCursorPosition(#replaced - #suffix)
+            self.fbcMentionAutocomplete = nil
+            AutoCompleteEditBox_SetAutoCompleteSource(self, nil)
+            return true
+        end
+        if previousCallback then
+            return previousCallback(self, fullText, nameInfo, ambiguatedName)
+        end
+        return false
+    end)
+
+    hooksecurefunc(editBox, "OnTextChanged", function(self, userInput)
+        if userInput then
+            UpdateMentionAutocomplete(self)
+        end
+    end)
+    hooksecurefunc(editBox, "OnEditFocusLost", function(self)
+        self.fbcMentionAutocomplete = nil
+        AutoCompleteEditBox_SetAutoCompleteSource(self, nil)
+    end)
+end
+
+local function InstallAllEditBoxes()
+    if FCF_IterateActiveChatWindows then
+        FCF_IterateActiveChatWindows(function(chatFrame)
+            if chatFrame and chatFrame.editBox then
+                InstallMentionAutocomplete(chatFrame.editBox)
             end
         end)
     end
+    for index = 1, (NUM_CHAT_WINDOWS or 10) do
+        local chatFrame = _G["ChatFrame" .. index]
+        if chatFrame and chatFrame.editBox then
+            InstallMentionAutocomplete(chatFrame.editBox)
+        end
+    end
+end
+
+function NS.InitMentions()
+    local eventFrame = CreateFrame("Frame")
+    for _, event in ipairs(mentionEvents) do
+        eventFrame:RegisterEvent(event)
+    end
+    eventFrame:SetScript("OnEvent", HandleChatEvent)
+
+    local installer = CreateFrame("Frame")
+    installer:RegisterEvent("PLAYER_LOGIN")
+    installer:RegisterEvent("UPDATE_CHAT_WINDOWS")
+    installer:SetScript("OnEvent", InstallAllEditBoxes)
+    InstallAllEditBoxes()
+
+    -- Blizzard calls this custom function from the built-in Tab handler when
+    -- the autocomplete popup has no selected result. Selecting from the popup
+    -- is handled by customAutoCompleteFunction below.
+    hooksecurefunc("AutoCompleteEditBox_SetCustomAutoCompleteFunction", function() end)
 end
