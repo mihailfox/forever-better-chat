@@ -116,8 +116,8 @@ local function GetMentionResults(text, count, cursorPosition, allowFullMatch)
     -- Forever 1.60.1 expects numeric autocomplete flag masks. Request all
     -- supported entry categories (guild, group, friends, online, etc.).
     if query ~= "" and C_AutoComplete and C_AutoComplete.GetAutoCompleteResults then
-        local includeFlags = AUTOCOMPLETE_FLAG_ALL or 0xFFFFFFFF
-        local excludeFlags = AUTOCOMPLETE_FLAG_NONE or 0
+        local includeFlags = _G.AUTOCOMPLETE_FLAG_ALL or 0xFFFFFFFF
+        local excludeFlags = _G.AUTOCOMPLETE_FLAG_NONE or 0
         local nativeCursorPosition = tonumber(cursorPosition) or #query
 
         -- The provider receives "@Name", but the native API receives "Name".
