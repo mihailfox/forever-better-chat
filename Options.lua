@@ -49,7 +49,7 @@ local function CreateSlider(parent, label, y, minimum, maximum, step, getter, se
     local initialValue = tonumber(getter()) or minimum
     slider:SetValue(initialValue)
     UpdateValue(slider:GetValue(), false)
-    slider:SetScript("OnValueChanged", function(self, value)
+    slider:SetScript("OnValueChanged", function(_, value)
         UpdateValue(value, true)
     end)
 
@@ -75,7 +75,7 @@ local function CreateDropdown(parent, label, y, choices, getter, setter, width)
         return nil
     end
 
-    UIDropDownMenu_Initialize(dropdown, function(self, level)
+    UIDropDownMenu_Initialize(dropdown, function(_, level)
         for _, choice in ipairs(choices) do
             local choiceValue = choice.value
             local choiceLabel = choice.label
