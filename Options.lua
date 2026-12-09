@@ -26,8 +26,7 @@ local function CreateInput(parent, label, y, getter, setter, options)
 
     local input = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
     input:SetSize(options.width or 76, 22)
-    input:SetPoint("LEFT", parent, "LEFT", options.inputX or 205, 0)
-    input:SetPoint("TOP", parent, "TOP", 0, y)
+    input:SetPoint("TOPLEFT", parent, "TOPLEFT", options.inputX or 205, y)
     input:SetAutoFocus(false)
     if options.numeric then
         input:SetNumeric(true)
