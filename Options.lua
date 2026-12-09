@@ -1,5 +1,35 @@
 local _, NS = ...
 
+local ADDON_ICON = "Interface\\Icons\\INV_Misc_Note_01"
+
+local function CreatePageHeader(parent, titleText, description)
+    local icon = parent:CreateTexture(nil, "ARTWORK")
+    icon:SetSize(30, 30)
+    icon:SetTexture(ADDON_ICON)
+    icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    icon:SetPoint("TOPLEFT", 16, -16)
+
+    local title = parent:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
+    title:SetPoint("LEFT", icon, "RIGHT", 10, 0)
+    title:SetText(titleText)
+
+    local sub = parent:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    sub:SetPoint("TOPLEFT", icon, "BOTTOMLEFT", 0, -10)
+    sub:SetWidth(500)
+    sub:SetText(description)
+end
+
+local function CreateSection(parent, label, y)
+    local heading = parent:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
+    heading:SetPoint("TOPLEFT", 18, y)
+    heading:SetText(label)
+
+    local divider = parent:CreateTexture(nil, "ARTWORK")
+    divider:SetColorTexture(0.35, 0.35, 0.35, 0.55)
+    divider:SetPoint("TOPLEFT", 18, y - 24)
+    divider:SetSize(500, 1)
+end
+
 local function CreateCheckbox(parent, label, y, getter, setter)
     local check = CreateFrame("CheckButton", nil, parent, "InterfaceOptionsCheckButtonTemplate")
     check:SetPoint("TOPLEFT", 18, y)
@@ -9,12 +39,6 @@ local function CreateCheckbox(parent, label, y, getter, setter)
         setter(self:GetChecked())
     end)
     return check
-end
-
-local function CreateSection(parent, label, y)
-    local heading = parent:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
-    heading:SetPoint("TOPLEFT", 18, y)
-    heading:SetText(label)
 end
 
 local function CreateSlider(parent, label, y, minimum, maximum, step, getter, setter)
@@ -102,59 +126,111 @@ local function CreateDropdown(parent, label, y, choices, getter, setter, width)
     return dropdown
 end
 
-function NS.OpenOptions()
-    if NS.categoryID and Settings and Settings.OpenToCategory then
-        Settings.OpenToCategory(NS.categoryID)
-    elseif InterfaceOptionsFrame_OpenToCategory and NS.panel then
-        InterfaceOptionsFrame_OpenToCategory(NS.panel)
-        InterfaceOptionsFrame_OpenToCategory(NS.panel)
+local function OpenCategory(categoryID, panel)
+    if categoryID and Settings and Settings.OpenToCategory then
+        Settings.OpenToCategory(categoryID)
+    elseif InterfaceOptionsFrame_OpenToCategory and panel then
+        InterfaceOptionsFrame_OpenToCategory(panel)
+        InterfaceOptionsFrame_OpenToCategory(panel)
     end
 end
 
-function NS.InitOptions()
+local function RegisterSubcategory(panel, idField)
+    if Settings and Settings.RegisterCanvasLayoutSubcategory and NS.category then
+        local category = Settings.RegisterCanvasLayoutSubcategory(NS.category, panel, panel.name)
+        NS[idField] = category:GetID()
+    elseif Settings and Settings.RegisterCanvasLayoutCategory then
+        local category = Settings.RegisterCanvasLayoutCategory(panel, panel.name)
+        Settings.RegisterAddOnCategory(category)
+        NS[idField] = category:GetID()
+    elseif InterfaceOptions_AddCategory then
+        InterfaceOptions_AddCategory(panel)
+        NS[idField] = nil
+    end
+end
+
+local function CreateNavigationButton(parent, x, y, label, description, categoryID, targetPanel)
+    local button = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+    button:SetSize(220, 28)
+    button:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
+    button:SetText(label)
+    button:SetScript("OnClick", function()
+        OpenCategory(categoryID, targetPanel)
+    end)
+
+    local hint = parent:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    hint:SetPoint("TOPLEFT", button, "BOTTOMLEFT", 3, -6)
+    hint:SetWidth(215)
+    hint:SetText(description)
+    return button
+end
+
+local function CreateHomePanel()
     local panel = CreateFrame("Frame")
     panel.name = "Forever Better Chat"
     NS.panel = panel
 
-    local scrollFrame = CreateFrame("ScrollFrame", nil, panel, "UIPanelScrollFrameTemplate")
-    scrollFrame:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, -8)
-    scrollFrame:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -30, 8)
-    scrollFrame:EnableMouseWheel(true)
-    scrollFrame:SetScript("OnMouseWheel", function(self, delta)
-        local currentScroll = self:GetVerticalScroll()
-        local scrollRange = self:GetVerticalScrollRange()
-        self:SetVerticalScroll(math.max(0, math.min(scrollRange, currentScroll - delta * 30)))
-    end)
+    CreatePageHeader(
+        panel,
+        "Forever Better Chat",
+        "Configure the chat input box, channel labels, and mention notifications. Select a section below or expand Forever Better Chat in the Settings sidebar."
+    )
 
-    local content = CreateFrame("Frame", nil, scrollFrame)
-    content:SetSize(560, 990)
-    content:SetPoint("TOPLEFT", scrollFrame, "TOPLEFT", 0, 0)
-    scrollFrame:SetScrollChild(content)
+    local layoutButton = CreateNavigationButton(
+        panel, 18, -100, "Chat Layout",
+        "Position the chat input box and adjust its size and font.",
+        NS.layoutCategoryID, NS.layoutPanel
+    )
+    local channelButton = CreateNavigationButton(
+        panel, 270, -100, "Channel Labels",
+        "Control built-in channel abbreviations and world-channel names.",
+        NS.channelCategoryID, NS.channelPanel
+    )
+    CreateNavigationButton(
+        panel, 18, -190, "Mentions",
+        "Configure @mention autocomplete, alert behavior, monitored channels, and sound.",
+        NS.mentionCategoryID, NS.mentionPanel
+    )
 
-    CreateSection(content, "Chat layout", -18)
-    CreateCheckbox(content, "Move chat edit box above the chat tabs", -48,
+    local footer = panel:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
+    footer:SetPoint("TOPLEFT", layoutButton, "BOTTOMLEFT", 3, -55)
+    footer:SetWidth(470)
+    footer:SetText("Changes are saved automatically to your Forever Better Chat profile.")
+    return panel
+end
+
+local function CreateChatLayoutPanel()
+    local panel = CreateFrame("Frame")
+    panel.name = "Chat Layout"
+    NS.layoutPanel = panel
+
+    CreatePageHeader(panel, "Chat Layout", "Control the placement and appearance of the chat input box.")
+
+    CreateSection(panel, "Placement", -88)
+    CreateCheckbox(panel, "Move chat edit box above the chat tabs", -124,
         function() return NS.db.editBoxOnTop end,
         function(value)
             NS.db.editBoxOnTop = value
             NS.ApplyEditBoxPosition()
         end
     )
-
-    CreateSlider(content, "Gap above chat tabs (px):", -82, 0, 100, 1,
+    CreateSlider(panel, "Gap above chat tabs (px):", -166, 0, 100, 1,
         function() return NS.db.editBoxVerticalOffset end,
         function(value)
             NS.db.editBoxVerticalOffset = value
             NS.ApplyEditBoxPosition()
         end
     )
-    CreateSlider(content, "Edit box height (px):", -140, 32, 60, 2,
+
+    CreateSection(panel, "Size and typography", -240)
+    CreateSlider(panel, "Edit box height (px):", -276, 32, 60, 2,
         function() return NS.db.editBoxHeight end,
         function(value)
             NS.db.editBoxHeight = value
             NS.ApplyEditBoxAppearance()
         end
     )
-    CreateSlider(content, "Edit box font size (px):", -198, 14, 44, 2,
+    CreateSlider(panel, "Edit box font size (px):", -336, 14, 44, 2,
         function() return NS.db.editBoxFontSize end,
         function(value)
             NS.db.editBoxFontSize = value
@@ -162,19 +238,34 @@ function NS.InitOptions()
         end
     )
 
-    CreateCheckbox(content, "Shorten built-in chat channel labels", -250,
+    RegisterSubcategory(panel, "layoutCategoryID")
+end
+
+local function CreateChannelLabelsPanel()
+    local panel = CreateFrame("Frame")
+    panel.name = "Channel Labels"
+    NS.channelPanel = panel
+
+    CreatePageHeader(panel, "Channel Labels", "Choose how long channel names are displayed in the chat window.")
+
+    CreateSection(panel, "Built-in channels", -88)
+    CreateCheckbox(panel, "Shorten built-in chat channel labels", -124,
         function() return NS.db.shortenChannels end,
         function(value)
             NS.db.shortenChannels = value
             NS.ApplyChannelNames()
         end
     )
-    CreateCheckbox(content, "Shorten world channel labels", -278,
+
+    CreateSection(panel, "World channels", -180)
+    CreateCheckbox(panel, "Shorten world channel labels", -216,
         function() return NS.db.shortenWorldChannels end,
-        function(value) NS.db.shortenWorldChannels = value end
+        function(value)
+            NS.db.shortenWorldChannels = value
+        end
     )
 
-    CreateSection(content, "World channel abbreviations", -320)
+    CreateSection(panel, "World-channel abbreviations", -272)
     local worldChannelOptions = {
         {
             key = "General",
@@ -223,19 +314,29 @@ function NS.InitOptions()
         },
     }
 
-    local worldY = -350
+    local worldY = -310
     for _, option in ipairs(worldChannelOptions) do
         local key = option.key
-        CreateDropdown(content, option.label, worldY, option.choices,
+        CreateDropdown(panel, option.label, worldY, option.choices,
             function() return NS.db.worldChannelNames[key] end,
             function(value) NS.db.worldChannelNames[key] = value end,
             120
         )
-        worldY = worldY - 34
+        worldY = worldY - 38
     end
 
-    CreateSection(content, "Mention autocomplete", -540)
-    CreateCheckbox(content, "Enable @mention autocomplete", -570,
+    RegisterSubcategory(panel, "channelCategoryID")
+end
+
+local function CreateMentionsPanel()
+    local panel = CreateFrame("Frame")
+    panel.name = "Mentions"
+    NS.mentionPanel = panel
+
+    CreatePageHeader(panel, "Mentions", "Choose how @mentions are suggested and when matching messages trigger an alert.")
+
+    CreateSection(panel, "Autocomplete", -88)
+    CreateCheckbox(panel, "Enable @mention autocomplete", -124,
         function() return NS.db.mentionAutocomplete end,
         function(value)
             NS.db.mentionAutocomplete = value
@@ -243,35 +344,34 @@ function NS.InitOptions()
         end
     )
 
-    CreateSection(content, "Mention alerts", -620)
-    CreateCheckbox(content, "Enable @character-name alerts", -650,
+    CreateSection(panel, "Alert behavior", -176)
+    CreateCheckbox(panel, "Enable @character-name alerts", -212,
         function() return NS.db.mentionAlerts.enabled end,
         function(value) NS.db.mentionAlerts.enabled = value end
     )
-    CreateCheckbox(content, "Play a sound when I am mentioned", -678,
+    CreateCheckbox(panel, "Play a sound when I am mentioned", -240,
         function() return NS.db.mentionAlerts.sound end,
         function(value) NS.db.mentionAlerts.sound = value end
     )
-    CreateCheckbox(content, "Flash chat tabs that receive the mentioning message", -706,
+    CreateCheckbox(panel, "Flash chat tabs that receive the mentioning message", -268,
         function() return NS.db.mentionAlerts.flashTabs end,
         function(value) NS.db.mentionAlerts.flashTabs = value end
     )
-
-    CreateCheckbox(content, "Also alert when my character name appears without @", -734,
+    CreateCheckbox(panel, "Also alert when my character name appears without @", -296,
         function() return NS.db.mentionAlerts.alertOnBareName end,
         function(value) NS.db.mentionAlerts.alertOnBareName = value end
     )
 
-    CreateSection(content, "Channels monitored for mentions", -778)
+    CreateSection(panel, "Channels monitored for mentions", -344)
     local channelOptions = {
         { key = "PARTY", label = "Party" },
         { key = "INSTANCE", label = "Instance" },
         { key = "RAID", label = "Raid" },
         { key = "GUILD", label = "Guild and Officer" },
     }
-    local y = -808
+    local y = -380
     for _, option in ipairs(channelOptions) do
-        CreateCheckbox(content, option.label, y,
+        CreateCheckbox(panel, option.label, y,
             function() return NS.db.mentionAlerts.alertChannels[option.key] end,
             function(value) NS.db.mentionAlerts.alertChannels[option.key] = value end
         )
@@ -285,17 +385,33 @@ function NS.InitOptions()
         { label = "UI click", value = SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON or 856 },
         { label = "Menu open", value = SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPEN or 850 },
     }
-    CreateDropdown(content, "Mention sound:", -938, soundChoices,
+    CreateSection(panel, "Alert sound", -510)
+    CreateDropdown(panel, "Mention sound:", -546, soundChoices,
         function() return NS.db.mentionAlerts.soundKit or 3081 end,
         function(value) NS.db.mentionAlerts.soundKit = value end,
         145
     )
 
+    RegisterSubcategory(panel, "mentionCategoryID")
+end
+
+function NS.OpenOptions()
+    OpenCategory(NS.categoryID, NS.panel)
+end
+
+function NS.InitOptions()
+    CreateHomePanel()
+
     if Settings and Settings.RegisterCanvasLayoutCategory then
-        local category = Settings.RegisterCanvasLayoutCategory(panel, panel.name)
+        local category = Settings.RegisterCanvasLayoutCategory(NS.panel, NS.panel.name)
         Settings.RegisterAddOnCategory(category)
+        NS.category = category
         NS.categoryID = category:GetID()
     elseif InterfaceOptions_AddCategory then
-        InterfaceOptions_AddCategory(panel)
+        InterfaceOptions_AddCategory(NS.panel)
     end
+
+    CreateChatLayoutPanel()
+    CreateChannelLabelsPanel()
+    CreateMentionsPanel()
 end

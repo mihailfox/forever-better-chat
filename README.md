@@ -19,7 +19,7 @@ Copy the `ForeverBetterChat` folder into your game's `Interface/AddOns` director
 
 ## Configuration
 
-Use `/fbc` to open the options panel.
+Use `/fbc` to open the options home page. Settings are grouped into **Chat Layout**, **Channel Labels**, and **Mentions** subcategories.
 
 The default world-channel abbreviations are `Gen`, `Tr`, `LD`, `LFG`, and `WD`. For example, `General - Orgrimmar` is displayed as `Gen-Orgrimmar`, and `Trade - Orgrimmar` as `Tr-Orgrimmar`.
 
