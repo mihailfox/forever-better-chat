@@ -83,7 +83,7 @@ function NS.InitOptions()
     end)
 
     local content = CreateFrame("Frame", nil, scrollFrame)
-    content:SetSize(560, 760)
+    content:SetSize(560, 780)
     content:SetPoint("TOPLEFT", scrollFrame, "TOPLEFT", 0, 0)
     scrollFrame:SetScrollChild(content)
 
@@ -185,7 +185,7 @@ function NS.InitOptions()
     soundLabel:SetPoint("TOPLEFT", 18, y - 8)
     soundLabel:SetText("Sound kit ID:")
 
-    local soundInput = CreateFrame("EditBox", nil, panel, "InputBoxTemplate")
+    local soundInput = CreateFrame("EditBox", nil, content, "InputBoxTemplate")
     soundInput:SetSize(70, 22)
     soundInput:SetPoint("LEFT", soundLabel, "RIGHT", 8, 0)
     soundInput:SetAutoFocus(false)
