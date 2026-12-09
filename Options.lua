@@ -30,6 +30,25 @@ local function CreateSection(parent, label, y)
     divider:SetSize(500, 1)
 end
 
+local function CreateScrollableContent(panel, contentHeight)
+    local scrollFrame = CreateFrame("ScrollFrame", nil, panel, "UIPanelScrollFrameTemplate")
+    scrollFrame:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, -8)
+    scrollFrame:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -30, 8)
+    scrollFrame:EnableMouseWheel(true)
+    scrollFrame:SetScript("OnMouseWheel", function(self, delta)
+        local currentScroll = self:GetVerticalScroll()
+        local scrollRange = self:GetVerticalScrollRange()
+        self:SetVerticalScroll(math.max(0, math.min(scrollRange, currentScroll - delta * 30)))
+    end)
+
+    local content = CreateFrame("Frame", nil, scrollFrame)
+    content:SetSize(560, contentHeight)
+    content:SetPoint("TOPLEFT", scrollFrame, "TOPLEFT", 0, 0)
+    scrollFrame:SetScrollChild(content)
+
+    return content
+end
+
 local function CreateCheckbox(parent, label, y, getter, setter)
     local check = CreateFrame("CheckButton", nil, parent, "InterfaceOptionsCheckButtonTemplate")
     check:SetPoint("TOPLEFT", 18, y)
@@ -333,10 +352,14 @@ local function CreateMentionsPanel()
     panel.name = "Mentions"
     NS.mentionPanel = panel
 
-    CreatePageHeader(panel, "Mentions", "Choose how @mentions are suggested and when matching messages trigger an alert.")
+    -- The complete settings page lives inside a scroll child so the sound
+    -- selector, output channel, and preview remain accessible on short windows.
+    local content = CreateScrollableContent(panel, 700)
 
-    CreateSection(panel, "Autocomplete", -88)
-    CreateCheckbox(panel, "Enable @mention autocomplete", -124,
+    CreatePageHeader(content, "Mentions", "Choose how @mentions are suggested and when matching messages trigger an alert.")
+
+    CreateSection(content, "Autocomplete", -88)
+    CreateCheckbox(content, "Enable @mention autocomplete", -124,
         function() return NS.db.mentionAutocomplete end,
         function(value)
             NS.db.mentionAutocomplete = value
@@ -344,25 +367,25 @@ local function CreateMentionsPanel()
         end
     )
 
-    CreateSection(panel, "Alert behavior", -176)
-    CreateCheckbox(panel, "Enable @character-name alerts", -212,
+    CreateSection(content, "Alert behavior", -176)
+    CreateCheckbox(content, "Enable @character-name alerts", -212,
         function() return NS.db.mentionAlerts.enabled end,
         function(value) NS.db.mentionAlerts.enabled = value end
     )
-    CreateCheckbox(panel, "Play a sound when I am mentioned", -240,
+    CreateCheckbox(content, "Play a sound when I am mentioned", -240,
         function() return NS.db.mentionAlerts.sound end,
         function(value) NS.db.mentionAlerts.sound = value end
     )
-    CreateCheckbox(panel, "Flash chat tabs that receive the mentioning message", -268,
+    CreateCheckbox(content, "Flash chat tabs that receive the mentioning message", -268,
         function() return NS.db.mentionAlerts.flashTabs end,
         function(value) NS.db.mentionAlerts.flashTabs = value end
     )
-    CreateCheckbox(panel, "Also alert when my character name appears without @", -296,
+    CreateCheckbox(content, "Also alert when my character name appears without @", -296,
         function() return NS.db.mentionAlerts.alertOnBareName end,
         function(value) NS.db.mentionAlerts.alertOnBareName = value end
     )
 
-    CreateSection(panel, "Channels monitored for mentions", -344)
+    CreateSection(content, "Channels monitored for mentions", -344)
     local channelOptions = {
         { key = "PARTY", label = "Party" },
         { key = "INSTANCE", label = "Instance" },
@@ -371,7 +394,7 @@ local function CreateMentionsPanel()
     }
     local y = -380
     for _, option in ipairs(channelOptions) do
-        CreateCheckbox(panel, option.label, y,
+        CreateCheckbox(content, option.label, y,
             function() return NS.db.mentionAlerts.alertChannels[option.key] end,
             function(value) NS.db.mentionAlerts.alertChannels[option.key] = value end
         )
@@ -401,8 +424,8 @@ local function CreateMentionsPanel()
         { label = "Boss emote warning", value = SOUNDKIT and SOUNDKIT.RAID_BOSS_EMOTE_WARNING or 12197 },
         { label = "Alarm clock warning", value = SOUNDKIT and SOUNDKIT.ALARM_CLOCK_WARNING_2 or 12867 },
     }
-    CreateSection(panel, "Alert sound", -510)
-    CreateDropdown(panel, "Mention sound:", -546, soundChoices,
+    CreateSection(content, "Alert sound", -510)
+    CreateDropdown(content, "Mention sound:", -546, soundChoices,
         function() return NS.db.mentionAlerts.soundKit or 3081 end,
         function(value) NS.db.mentionAlerts.soundKit = value end,
         185
@@ -415,15 +438,15 @@ local function CreateMentionsPanel()
         { label = "Ambience", value = "Ambience" },
         { label = "Dialog", value = "Dialog" },
     }
-    CreateDropdown(panel, "Output channel:", -594, soundChannelChoices,
+    CreateDropdown(content, "Output channel:", -594, soundChannelChoices,
         function() return NS.db.mentionAlerts.soundChannel or "Master" end,
         function(value) NS.db.mentionAlerts.soundChannel = value end,
         185
     )
 
-    local previewButton = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+    local previewButton = CreateFrame("Button", nil, content, "UIPanelButtonTemplate")
     previewButton:SetSize(120, 24)
-    previewButton:SetPoint("TOPLEFT", panel, "TOPLEFT", 18, -642)
+    previewButton:SetPoint("TOPLEFT", content, "TOPLEFT", 18, -642)
     previewButton:SetText("Preview sound")
     previewButton:SetScript("OnClick", function()
         local alerts = NS.db.mentionAlerts
