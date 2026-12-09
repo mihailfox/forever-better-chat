@@ -105,7 +105,7 @@ end
 local function GetMentionResults(text, count, cursorPosition, allowFullMatch)
     local playerName = NS.GetPlayerName()
     local results = {}
-    if not playerName or not text then return results end
+    if not NS.db or not NS.db.mentionAutocomplete or not playerName or not text then return results end
 
     local query = text:gsub("^@", "")
     local priority = Enum and Enum.AutoCompletePriority and Enum.AutoCompletePriority.InGroup or 1
@@ -133,15 +133,28 @@ local function GetMentionResults(text, count, cursorPosition, allowFullMatch)
     return results
 end
 
+local function ClearMentionAutocomplete(editBox)
+    if not editBox or not editBox.fbcMentionAutocomplete then return end
+
+    editBox.fbcMentionAutocomplete = nil
+    editBox.fbcMentionStart = nil
+    AutoCompleteEditBox_SetAutoCompleteSource(editBox, nil)
+    if AutoComplete_HideIfAttachedTo then
+        AutoComplete_HideIfAttachedTo(editBox)
+    end
+end
+
 local function UpdateMentionAutocomplete(editBox)
-    if not editBox or not editBox:IsShown() then return end
+    if not editBox then return end
+    if not NS.db or not NS.db.mentionAutocomplete then
+        ClearMentionAutocomplete(editBox)
+        return
+    end
+    if not editBox:IsShown() then return end
+
     local startAt, token = GetMentionQuery(editBox)
     if not startAt then
-        if editBox.fbcMentionAutocomplete then
-            editBox.fbcMentionAutocomplete = nil
-            AutoCompleteEditBox_SetAutoCompleteSource(editBox, nil)
-            AutoComplete_HideIfAttachedTo(editBox)
-        end
+        ClearMentionAutocomplete(editBox)
         return
     end
 
@@ -160,7 +173,8 @@ local function InstallMentionAutocomplete(editBox)
 
     local previousCallback = editBox.customAutoCompleteFunction
     AutoCompleteEditBox_SetCustomAutoCompleteFunction(editBox, function(self, fullText, nameInfo, ambiguatedName)
-        if self.fbcMentionAutocomplete and self.fbcMentionStart and nameInfo and nameInfo.name then
+        if NS.db and NS.db.mentionAutocomplete
+            and self.fbcMentionAutocomplete and self.fbcMentionStart and nameInfo and nameInfo.name then
             local currentText = self:GetText() or ""
             local cursor = self.GetUTF8CursorPosition and self:GetUTF8CursorPosition() or #currentText
             local suffix = currentText:sub(cursor + 1)
@@ -182,21 +196,34 @@ local function InstallMentionAutocomplete(editBox)
         if userInput then UpdateMentionAutocomplete(self) end
     end)
     editBox:HookScript("OnEditFocusLost", function(self)
-        self.fbcMentionAutocomplete = nil
-        AutoCompleteEditBox_SetAutoCompleteSource(self, nil)
+        ClearMentionAutocomplete(self)
+    end)
+end
+
+local function ForEachEditBox(callback)
+    for index = 1, (NUM_CHAT_WINDOWS or 10) do
+        local frame = _G["ChatFrame" .. index]
+        if frame and frame.editBox then callback(frame.editBox) end
+    end
+    if FCF_IterateActiveChatWindows then
+        FCF_IterateActiveChatWindows(function(frame)
+            if frame and frame.editBox then callback(frame.editBox) end
+        end)
+    end
+end
+
+function NS.ApplyMentionAutocomplete()
+    ForEachEditBox(function(editBox)
+        if NS.db and NS.db.mentionAutocomplete then
+            UpdateMentionAutocomplete(editBox)
+        else
+            ClearMentionAutocomplete(editBox)
+        end
     end)
 end
 
 local function InstallAllEditBoxes()
-    for index = 1, (NUM_CHAT_WINDOWS or 10) do
-        local frame = _G["ChatFrame" .. index]
-        if frame and frame.editBox then InstallMentionAutocomplete(frame.editBox) end
-    end
-    if FCF_IterateActiveChatWindows then
-        FCF_IterateActiveChatWindows(function(frame)
-            if frame and frame.editBox then InstallMentionAutocomplete(frame.editBox) end
-        end)
-    end
+    ForEachEditBox(InstallMentionAutocomplete)
 end
 
 function NS.InitMentions()

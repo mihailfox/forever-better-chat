@@ -10,7 +10,7 @@ A chat quality-of-life addon for World of Warcraft Forever (client interface 160
 - Shorten world-channel labels while preserving the zone or city name; choose abbreviations from dropdowns.
 - Choose the mention alert sound from a dropdown.
 - Alert when your character is mentioned with an `@Name` token or by name alone in party, instance, raid, or guild chat.
-- Use Blizzard's native autocomplete popup for mention selection.
+- Use Blizzard's native autocomplete popup for mention selection, with an enable/disable option (enabled by default).
 - Configure mention alert channels, sound, and tab flashing.
 
 ## Installation

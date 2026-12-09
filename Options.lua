@@ -127,7 +127,7 @@ function NS.InitOptions()
     end)
 
     local content = CreateFrame("Frame", nil, scrollFrame)
-    content:SetSize(560, 930)
+    content:SetSize(560, 990)
     content:SetPoint("TOPLEFT", scrollFrame, "TOPLEFT", 0, 0)
     scrollFrame:SetScrollChild(content)
 
@@ -234,33 +234,42 @@ function NS.InitOptions()
         worldY = worldY - 34
     end
 
-    CreateSection(content, "Mention alerts", -540)
-    CreateCheckbox(content, "Enable @character-name alerts", -570,
+    CreateSection(content, "Mention autocomplete", -540)
+    CreateCheckbox(content, "Enable @mention autocomplete", -570,
+        function() return NS.db.mentionAutocomplete end,
+        function(value)
+            NS.db.mentionAutocomplete = value
+            if NS.ApplyMentionAutocomplete then NS.ApplyMentionAutocomplete() end
+        end
+    )
+
+    CreateSection(content, "Mention alerts", -620)
+    CreateCheckbox(content, "Enable @character-name alerts", -650,
         function() return NS.db.mentionAlerts.enabled end,
         function(value) NS.db.mentionAlerts.enabled = value end
     )
-    CreateCheckbox(content, "Play a sound when I am mentioned", -598,
+    CreateCheckbox(content, "Play a sound when I am mentioned", -678,
         function() return NS.db.mentionAlerts.sound end,
         function(value) NS.db.mentionAlerts.sound = value end
     )
-    CreateCheckbox(content, "Flash chat tabs that receive the mentioning message", -626,
+    CreateCheckbox(content, "Flash chat tabs that receive the mentioning message", -706,
         function() return NS.db.mentionAlerts.flashTabs end,
         function(value) NS.db.mentionAlerts.flashTabs = value end
     )
 
-    CreateCheckbox(content, "Also alert when my character name appears without @", -654,
+    CreateCheckbox(content, "Also alert when my character name appears without @", -734,
         function() return NS.db.mentionAlerts.alertOnBareName end,
         function(value) NS.db.mentionAlerts.alertOnBareName = value end
     )
 
-    CreateSection(content, "Channels monitored for mentions", -698)
+    CreateSection(content, "Channels monitored for mentions", -778)
     local channelOptions = {
         { key = "PARTY", label = "Party" },
         { key = "INSTANCE", label = "Instance" },
         { key = "RAID", label = "Raid" },
         { key = "GUILD", label = "Guild and Officer" },
     }
-    local y = -728
+    local y = -808
     for _, option in ipairs(channelOptions) do
         CreateCheckbox(content, option.label, y,
             function() return NS.db.mentionAlerts.alertChannels[option.key] end,
@@ -276,7 +285,7 @@ function NS.InitOptions()
         { label = "UI click", value = SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON or 856 },
         { label = "Menu open", value = SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPEN or 850 },
     }
-    CreateDropdown(content, "Mention sound:", -858, soundChoices,
+    CreateDropdown(content, "Mention sound:", -938, soundChoices,
         function() return NS.db.mentionAlerts.soundKit or 3081 end,
         function(value) NS.db.mentionAlerts.soundKit = value end,
         145

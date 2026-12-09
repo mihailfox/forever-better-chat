@@ -10,6 +10,7 @@ local defaults = {
     editBoxFontSize = 14,
     shortenChannels = true,
     shortenWorldChannels = true,
+    mentionAutocomplete = true,
     worldChannelNames = {
         General = "Gen",
         Trade = "Tr",
