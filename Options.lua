@@ -72,8 +72,23 @@ function NS.InitOptions()
     panel.name = "Forever Better Chat"
     NS.panel = panel
 
-    CreateSection(panel, "Chat layout", -18)
-    CreateCheckbox(panel, "Move chat edit box above the chat tabs", -48,
+    local scrollFrame = CreateFrame("ScrollFrame", nil, panel, "UIPanelScrollFrameTemplate")
+    scrollFrame:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, -8)
+    scrollFrame:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -30, 8)
+    scrollFrame:EnableMouseWheel(true)
+    scrollFrame:SetScript("OnMouseWheel", function(self, delta)
+        local currentScroll = self:GetVerticalScroll()
+        local scrollRange = self:GetVerticalScrollRange()
+        self:SetVerticalScroll(math.max(0, math.min(scrollRange, currentScroll - delta * 30)))
+    end)
+
+    local content = CreateFrame("Frame", nil, scrollFrame)
+    content:SetSize(560, 760)
+    content:SetPoint("TOPLEFT", scrollFrame, "TOPLEFT", 0, 0)
+    scrollFrame:SetScrollChild(content)
+
+    CreateSection(content, "Chat layout", -18)
+    CreateCheckbox(content, "Move chat edit box above the chat tabs", -48,
         function() return NS.db.editBoxOnTop end,
         function(value)
             NS.db.editBoxOnTop = value
@@ -81,7 +96,7 @@ function NS.InitOptions()
         end
     )
 
-    CreateInput(panel, "Gap above chat tabs (px):", -78,
+    CreateInput(content, "Gap above chat tabs (px):", -78,
         function() return NS.db.editBoxVerticalOffset end,
         function(value)
             NS.db.editBoxVerticalOffset = value
@@ -89,7 +104,7 @@ function NS.InitOptions()
         end,
         { numeric = true, minimum = 0, maximum = 100, inputX = 205 }
     )
-    CreateInput(panel, "Edit box height (px):", -108,
+    CreateInput(content, "Edit box height (px):", -108,
         function() return NS.db.editBoxHeight end,
         function(value)
             NS.db.editBoxHeight = value
@@ -97,7 +112,7 @@ function NS.InitOptions()
         end,
         { numeric = true, minimum = 18, maximum = 60, inputX = 205 }
     )
-    CreateInput(panel, "Edit box font size (px):", -138,
+    CreateInput(content, "Edit box font size (px):", -138,
         function() return NS.db.editBoxFontSize end,
         function(value)
             NS.db.editBoxFontSize = value
@@ -106,19 +121,19 @@ function NS.InitOptions()
         { numeric = true, minimum = 8, maximum = 24, inputX = 205 }
     )
 
-    CreateCheckbox(panel, "Shorten built-in chat channel labels", -174,
+    CreateCheckbox(content, "Shorten built-in chat channel labels", -174,
         function() return NS.db.shortenChannels end,
         function(value)
             NS.db.shortenChannels = value
             NS.ApplyChannelNames()
         end
     )
-    CreateCheckbox(panel, "Shorten world channel labels", -202,
+    CreateCheckbox(content, "Shorten world channel labels", -202,
         function() return NS.db.shortenWorldChannels end,
         function(value) NS.db.shortenWorldChannels = value end
     )
 
-    CreateSection(panel, "World channel abbreviations (zone names are preserved)", -240)
+    CreateSection(content, "World channel abbreviations (zone names are preserved)", -240)
     local worldChannelOptions = {
         { key = "General", label = "General" },
         { key = "Trade", label = "Trade" },
@@ -128,7 +143,7 @@ function NS.InitOptions()
     }
     local worldY = -270
     for _, option in ipairs(worldChannelOptions) do
-        CreateInput(panel, option.label .. ":", worldY,
+        CreateInput(content, option.label .. ":", worldY,
             function() return NS.db.worldChannelNames[option.key] end,
             function(value) NS.db.worldChannelNames[option.key] = value end,
             { maxLetters = 8, inputX = 205 }
@@ -136,21 +151,21 @@ function NS.InitOptions()
         worldY = worldY - 28
     end
 
-    CreateSection(panel, "Mention alerts", -426)
-    CreateCheckbox(panel, "Enable @character-name alerts", -456,
+    CreateSection(content, "Mention alerts", -426)
+    CreateCheckbox(content, "Enable @character-name alerts", -456,
         function() return NS.db.mentionAlerts.enabled end,
         function(value) NS.db.mentionAlerts.enabled = value end
     )
-    CreateCheckbox(panel, "Play a sound when I am mentioned", -484,
+    CreateCheckbox(content, "Play a sound when I am mentioned", -484,
         function() return NS.db.mentionAlerts.sound end,
         function(value) NS.db.mentionAlerts.sound = value end
     )
-    CreateCheckbox(panel, "Flash chat tabs that receive the mentioning message", -512,
+    CreateCheckbox(content, "Flash chat tabs that receive the mentioning message", -512,
         function() return NS.db.mentionAlerts.flashTabs end,
         function(value) NS.db.mentionAlerts.flashTabs = value end
     )
 
-    CreateSection(panel, "Channels monitored for mentions", -556)
+    CreateSection(content, "Channels monitored for mentions", -556)
     local channelOptions = {
         { key = "PARTY", label = "Party" },
         { key = "INSTANCE", label = "Instance" },
@@ -159,14 +174,14 @@ function NS.InitOptions()
     }
     local y = -586
     for _, option in ipairs(channelOptions) do
-        CreateCheckbox(panel, option.label, y,
+        CreateCheckbox(content, option.label, y,
             function() return NS.db.mentionAlerts.alertChannels[option.key] end,
             function(value) NS.db.mentionAlerts.alertChannels[option.key] = value end
         )
         y = y - 28
     end
 
-    local soundLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+    local soundLabel = content:CreateFontString(nil, "ARTWORK", "GameFontNormal")
     soundLabel:SetPoint("TOPLEFT", 18, y - 8)
     soundLabel:SetText("Sound kit ID:")
 
