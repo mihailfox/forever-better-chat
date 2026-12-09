@@ -48,7 +48,9 @@ end
 
 local function PlayMentionSound()
     local alerts = NS.db.mentionAlerts
-    if alerts.sound and PlaySound then PlaySound(alerts.soundKit or 3081, "Master") end
+    if alerts.sound and PlaySound then
+        PlaySound(alerts.soundKit or 3081, alerts.soundChannel or "Master")
+    end
 end
 
 local function FrameReceivesEvent(chatFrame, wantedEvent)

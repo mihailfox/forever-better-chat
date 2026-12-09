@@ -30,6 +30,7 @@ local defaults = {
             GUILD = true,
         },
         soundKit = 3081,
+        soundChannel = "Master",
         tabNotifications = {},
     },
     shortNames = {

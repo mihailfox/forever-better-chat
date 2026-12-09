@@ -8,7 +8,7 @@ A chat quality-of-life addon for World of Warcraft Forever (client interface 160
 - Customize edit-box height (32–60 px, steps of 2) and font size (14–44 px, steps of 2) with sliders.
 - Shorten built-in channel labels, including distinct party, instance, and raid leader labels.
 - Shorten world-channel labels while preserving the zone or city name; choose abbreviations from dropdowns.
-- Choose the mention alert sound from a dropdown.
+- Choose from a wider set of built-in mention alert sounds, select the output channel (Master, SFX, Music, Ambience, or Dialog), and preview the sound.
 - Alert when your character is mentioned with an `@Name` token or by name alone in party, instance, raid, or guild chat.
 - Use Blizzard's native autocomplete popup for mention selection, with an enable/disable option (enabled by default).
 - Configure mention alert channels, sound, and tab flashing.

@@ -379,18 +379,58 @@ local function CreateMentionsPanel()
     end
 
     local soundChoices = {
-        { label = "Default alert (3081)", value = 3081 },
+        { label = "Default alert / Tell message", value = SOUNDKIT and SOUNDKIT.TELL_MESSAGE or 3081 },
         { label = "Raid warning", value = SOUNDKIT and SOUNDKIT.RAID_WARNING or 8959 },
-        { label = "Level up", value = SOUNDKIT and SOUNDKIT.LEVELUP or 888 },
-        { label = "UI click", value = SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON or 856 },
-        { label = "Menu open", value = SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPEN or 850 },
+        { label = "Ready check", value = SOUNDKIT and SOUNDKIT.READY_CHECK or 8960 },
+        { label = "Main menu open", value = SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPEN or 850 },
+        { label = "Main menu close", value = SOUNDKIT and SOUNDKIT.IG_MAINMENU_CLOSE or 851 },
+        { label = "UI option enabled", value = SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON or 856 },
+        { label = "UI option disabled", value = SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_OFF or 857 },
+        { label = "Quest log open", value = SOUNDKIT and SOUNDKIT.IG_QUEST_LOG_OPEN or 844 },
+        { label = "Quest log close", value = SOUNDKIT and SOUNDKIT.IG_QUEST_LOG_CLOSE or 845 },
+        { label = "Quest completed", value = SOUNDKIT and SOUNDKIT.IG_QUEST_LIST_COMPLETE or 878 },
+        { label = "Loot window", value = SOUNDKIT and SOUNDKIT.LOOT_WINDOW_OPEN_EMPTY or 1264 },
+        { label = "Map ping", value = SOUNDKIT and SOUNDKIT.MAP_PING or 3175 },
+        { label = "Auction house open", value = SOUNDKIT and SOUNDKIT.AUCTION_WINDOW_OPEN or 5274 },
+        { label = "Auction house close", value = SOUNDKIT and SOUNDKIT.AUCTION_WINDOW_CLOSE or 5275 },
+        { label = "Tutorial popup", value = SOUNDKIT and SOUNDKIT.TUTORIAL_POPUP or 7355 },
+        { label = "Item repair", value = SOUNDKIT and SOUNDKIT.ITEM_REPAIR or 7994 },
+        { label = "Enter PvP queue", value = SOUNDKIT and SOUNDKIT.PVP_ENTER_QUEUE or 8458 },
+        { label = "Guild vault open", value = SOUNDKIT and SOUNDKIT.GUILD_VAULT_OPEN or 12188 },
+        { label = "Guild vault close", value = SOUNDKIT and SOUNDKIT.GUILD_VAULT_CLOSE or 12189 },
+        { label = "Boss emote warning", value = SOUNDKIT and SOUNDKIT.RAID_BOSS_EMOTE_WARNING or 12197 },
+        { label = "Alarm clock warning", value = SOUNDKIT and SOUNDKIT.ALARM_CLOCK_WARNING_2 or 12867 },
     }
     CreateSection(panel, "Alert sound", -510)
     CreateDropdown(panel, "Mention sound:", -546, soundChoices,
         function() return NS.db.mentionAlerts.soundKit or 3081 end,
         function(value) NS.db.mentionAlerts.soundKit = value end,
-        145
+        185
     )
+
+    local soundChannelChoices = {
+        { label = "Master", value = "Master" },
+        { label = "Sound Effects (SFX)", value = "SFX" },
+        { label = "Music", value = "Music" },
+        { label = "Ambience", value = "Ambience" },
+        { label = "Dialog", value = "Dialog" },
+    }
+    CreateDropdown(panel, "Output channel:", -594, soundChannelChoices,
+        function() return NS.db.mentionAlerts.soundChannel or "Master" end,
+        function(value) NS.db.mentionAlerts.soundChannel = value end,
+        185
+    )
+
+    local previewButton = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+    previewButton:SetSize(120, 24)
+    previewButton:SetPoint("TOPLEFT", panel, "TOPLEFT", 18, -642)
+    previewButton:SetText("Preview sound")
+    previewButton:SetScript("OnClick", function()
+        local alerts = NS.db.mentionAlerts
+        if PlaySound then
+            PlaySound(alerts.soundKit or 3081, alerts.soundChannel or "Master")
+        end
+    end)
 
     RegisterSubcategory(panel, "mentionCategoryID")
 end
