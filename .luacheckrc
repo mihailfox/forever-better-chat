@@ -24,6 +24,7 @@ read_globals = {
     "UnitName",
     "AutoCompleteButton_OnClick",
     "AutoCompleteEditBox_SetAutoCompleteSource",
+    "AutoCompleteEditBox_SetCustomAutoCompleteFunction",
     "AutoComplete_HideIfAttachedTo",
     "AutoComplete_Update",
     "AUTOCOMPLETE_LIST",
