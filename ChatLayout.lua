@@ -1,34 +1,26 @@
 local _, NS = ...
 
-local function CaptureDefaultAnchors(editBox)
-    if editBox.fbcDefaultPoints then return end
-    local points = {}
-    local pointCount = select("#", editBox:GetPoint())
-    for index = 1, pointCount do
-        local point, relativeTo, relativePoint, x, y = select(index, editBox:GetPoint())
-        points[#points + 1] = { point, relativeTo, relativePoint, x, y }
-    end
-    editBox.fbcDefaultPoints = points
-end
-
-local function RestoreEditBox(editBox)
-    editBox:ClearAllPoints()
-    for _, point in ipairs(editBox.fbcDefaultPoints or {}) do
-        editBox:SetPoint(unpack(point))
-    end
-end
-
 local function ApplyEditBoxPosition(chatFrame)
     local editBox = chatFrame and chatFrame.editBox
     if not editBox then return end
-    CaptureDefaultAnchors(editBox)
 
     if NS.db.editBoxOnTop then
         editBox:ClearAllPoints()
         editBox:SetPoint("BOTTOMLEFT", chatFrame, "TOPLEFT", 0, 4)
         editBox:SetPoint("BOTTOMRIGHT", chatFrame, "TOPRIGHT", 0, 4)
+        return
+    end
+
+    -- Let the client restore its own stock anchors. On this WoW Forever
+    -- client, GetPoint() returns an anchor-info table rather than the
+    -- five-value tuple expected by the retail-style API, so unpacking it
+    -- into SetPoint() is invalid.
+    if chatFrame.UpdateEditBoxPosition then
+        chatFrame:UpdateEditBoxPosition()
     else
-        RestoreEditBox(editBox)
+        editBox:ClearAllPoints()
+        editBox:SetPoint("TOPLEFT", chatFrame, "BOTTOMLEFT", 0, -4)
+        editBox:SetPoint("TOPRIGHT", chatFrame, "BOTTOMRIGHT", 0, -4)
     end
 end
 
