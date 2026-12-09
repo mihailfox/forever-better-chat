@@ -1,0 +1,98 @@
+name: GitHub Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Existing version tag to release (for example v0.1.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ inputs.release_tag || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate addon
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    name: Package and attach GitHub Release ZIP
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out tagged source
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.release_tag || github.ref }}
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.x"
+
+      - name: Build release ZIP
+        run: python3 scripts/validate_toc.py --package-output dist/ForeverBetterChat.zip
+
+      - name: Validate tag matches addon version
+        id: release
+        env:
+          REQUESTED_RELEASE_TAG: ${{ inputs.release_tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
+            TAG="${REQUESTED_RELEASE_TAG}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          if [[ ! "${TAG}" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)(-beta\.[0-9]+)?$ ]]; then
+            echo "Unsupported release tag: ${TAG}"
+            exit 1
+          fi
+          TAG_VERSION="${BASH_REMATCH[1]}"
+          TOC_VERSION="$(sed -nE 's/^## Version:[[:space:]]*([0-9]+\.[0-9]+\.[0-9]+)[[:space:]]*$/\1/p' ForeverBetterChat.toc | head -n 1)"
+          test -n "${TOC_VERSION}"
+          if [[ "${TAG_VERSION}" != "${TOC_VERSION}" ]]; then
+            echo "Tag version ${TAG_VERSION} does not match TOC version ${TOC_VERSION}"
+            exit 1
+          fi
+          echo "tag=${TAG}" >> "${GITHUB_OUTPUT}"
+          echo "version=${TAG_VERSION}" >> "${GITHUB_OUTPUT}"
+
+      - name: Generate release notes
+        env:
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          git fetch --force --tags
+          if PREVIOUS_TAG="$(git describe --tags --abbrev=0 "${RELEASE_TAG}^" 2>/dev/null)"; then
+            git log --no-merges --format='- %s (%h)' "${PREVIOUS_TAG}..${RELEASE_TAG}" > dist/changelog.md
+          else
+            git log --no-merges -n 20 --format='- %s (%h)' "${RELEASE_TAG}" > dist/changelog.md
+          fi
+          if [[ ! -s dist/changelog.md ]]; then
+            echo "Release ${RELEASE_TAG}" > dist/changelog.md
+          fi
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          if gh release view "${RELEASE_TAG}" >/dev/null 2>&1; then
+            gh release edit "${RELEASE_TAG}" --title "Forever Better Chat ${RELEASE_TAG}" --notes-file dist/changelog.md
+            gh release upload "${RELEASE_TAG}" dist/ForeverBetterChat.zip --clobber
+          else
+            gh release create "${RELEASE_TAG}" dist/ForeverBetterChat.zip \
+              --title "Forever Better Chat ${RELEASE_TAG}" \
+              --notes-file dist/changelog.md
+          fi

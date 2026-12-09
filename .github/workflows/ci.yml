@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Lua 5.1, lint, manifest and package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Lua 5.1
+        uses: leafo/gh-actions-lua@v13
+        with:
+          luaVersion: "5.1.5"
+
+      - name: Set up LuaRocks
+        uses: leafo/gh-actions-luarocks@v6
+        with:
+          luarocksVersion: "3.13.0"
+
+      - name: Install lint dependency
+        run: luarocks install luacheck 1.2.0
+
+      - name: Validate Lua syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -d '' lua_files < <(find . -type f -name '*.lua' -not -path './.git/*' -print0)
+          test "${#lua_files[@]}" -gt 0
+          for file in "${lua_files[@]}"; do
+            echo "Checking ${file}"
+            luac -p "${file}"
+          done
+
+      - name: Run Luacheck
+        run: luacheck --config .luacheckrc --no-color .
+
+      - name: Validate manifest and build ZIP
+        run: python3 scripts/validate_toc.py --package-output dist/ForeverBetterChat.zip
+
+      - name: Upload addon ZIP
+        uses: actions/upload-artifact@v7
+        with:
+          name: ForeverBetterChat-${{ github.sha }}
+          path: dist/ForeverBetterChat.zip
+          if-no-files-found: error
+          retention-days: 7

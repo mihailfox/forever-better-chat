@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: Forever Better Chat
+## Notes: Chat layout, compact channel labels, @mentions, and configurable chat tab alerts.
+## Author: Mihail Fologea
+## Version: 0.1.0
+## SavedVariables: ForeverBetterChatDB
+
+Core.lua
+ChatLayout.lua
+ChannelNames.lua
+Mentions.lua
+Options.lua

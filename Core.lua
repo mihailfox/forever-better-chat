@@ -1,0 +1,104 @@
+local ADDON_NAME, NS = ...
+
+NS.ADDON_NAME = ADDON_NAME
+NS.VERSION = "0.1.0"
+
+local defaults = {
+    editBoxOnTop = false,
+    shortenChannels = true,
+    mentionAlerts = {
+        enabled = true,
+        sound = true,
+        flashTabs = true,
+        alertChannels = {
+            PARTY = true,
+            INSTANCE = true,
+            RAID = true,
+            GUILD = true,
+        },
+        soundKit = 3081,
+        tabNotifications = {},
+    },
+    shortNames = {
+        SAY = "S",
+        YELL = "Y",
+        PARTY = "P",
+        PARTY_LEADER = "P",
+        INSTANCE_CHAT = "I",
+        INSTANCE_CHAT_LEADER = "I",
+        RAID = "R",
+        RAID_LEADER = "R",
+        RAID_WARNING = "RW",
+        GUILD = "G",
+        OFFICER = "O",
+        WHISPER = "W",
+        WHISPER_INFORM = "W",
+    },
+}
+
+local function CopyDefaults(source, target)
+    for key, value in pairs(source) do
+        if type(value) == "table" then
+            if type(target[key]) ~= "table" then
+                target[key] = {}
+            end
+            CopyDefaults(value, target[key])
+        elseif target[key] == nil then
+            target[key] = value
+        end
+    end
+end
+
+function NS.Print(message)
+    DEFAULT_CHAT_FRAME:AddMessage("|cff66ccff[Forever Better Chat]|r " .. tostring(message))
+end
+
+function NS.GetPlayerName()
+    local name = UnitName("player")
+    if not name or name == "" then
+        return nil
+    end
+    return name
+end
+
+NS.EVENT_TO_CHANNEL = {
+    CHAT_MSG_PARTY = "PARTY",
+    CHAT_MSG_PARTY_LEADER = "PARTY",
+    CHAT_MSG_INSTANCE_CHAT = "INSTANCE",
+    CHAT_MSG_INSTANCE_CHAT_LEADER = "INSTANCE",
+    CHAT_MSG_RAID = "RAID",
+    CHAT_MSG_RAID_LEADER = "RAID",
+    CHAT_MSG_RAID_WARNING = "RAID",
+    CHAT_MSG_GUILD = "GUILD",
+    CHAT_MSG_OFFICER = "GUILD",
+}
+
+function NS.IsMentionChannel(event)
+    local channels = NS.db and NS.db.mentionAlerts and NS.db.mentionAlerts.alertChannels
+    local channel = NS.EVENT_TO_CHANNEL[event]
+    return channel ~= nil and channels and channels[channel] == true
+end
+
+local init = CreateFrame("Frame")
+init:RegisterEvent("ADDON_LOADED")
+init:SetScript("OnEvent", function(_, event, loadedName)
+    if event ~= "ADDON_LOADED" or loadedName ~= ADDON_NAME then
+        return
+    end
+
+    ForeverBetterChatDB = ForeverBetterChatDB or {}
+    CopyDefaults(defaults, ForeverBetterChatDB)
+    NS.db = ForeverBetterChatDB
+
+    if NS.InitChatLayout then NS.InitChatLayout() end
+    if NS.InitChannelNames then NS.InitChannelNames() end
+    if NS.InitMentions then NS.InitMentions() end
+    if NS.InitOptions then NS.InitOptions() end
+
+    SLASH_FOREVERBETTERCHAT1 = "/fbc"
+    SlashCmdList["FOREVERBETTERCHAT"] = function()
+        if NS.OpenOptions then
+            NS.OpenOptions()
+        end
+    end
+end)
