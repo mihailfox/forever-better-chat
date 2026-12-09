@@ -17,6 +17,48 @@ local function CreateSection(parent, label, y)
     heading:SetText(label)
 end
 
+local function CreateInput(parent, label, y, getter, setter, options)
+    options = options or {}
+
+    local labelText = parent:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+    labelText:SetPoint("TOPLEFT", 18, y)
+    labelText:SetText(label)
+
+    local input = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
+    input:SetSize(options.width or 76, 22)
+    input:SetPoint("LEFT", parent, "LEFT", options.inputX or 205, 0)
+    input:SetPoint("TOP", parent, "TOP", 0, y)
+    input:SetAutoFocus(false)
+    if options.numeric then
+        input:SetNumeric(true)
+    end
+    if input.SetMaxLetters and options.maxLetters then
+        input:SetMaxLetters(options.maxLetters)
+    end
+    input:SetText(tostring(getter() or ""))
+
+    local function Commit(self)
+        local text = self:GetText() or ""
+        if options.numeric then
+            local value = tonumber(text)
+            if value then
+                value = math.floor(value + 0.5)
+                value = math.max(options.minimum or value, math.min(options.maximum or value, value))
+                setter(value)
+            end
+        else
+            text = text:gsub("^%s+", ""):gsub("%s+$", "")
+            setter(text)
+        end
+        self:ClearFocus()
+        self:SetText(tostring(getter() or ""))
+    end
+
+    input:SetScript("OnEnterPressed", Commit)
+    input:SetScript("OnEditFocusLost", Commit)
+    return input
+end
+
 function NS.OpenOptions()
     if NS.categoryID and Settings and Settings.OpenToCategory then
         Settings.OpenToCategory(NS.categoryID)
@@ -32,7 +74,7 @@ function NS.InitOptions()
     NS.panel = panel
 
     CreateSection(panel, "Chat layout", -18)
-    CreateCheckbox(panel, "Move chat edit box above the chat window", -48,
+    CreateCheckbox(panel, "Move chat edit box above the chat tabs", -48,
         function() return NS.db.editBoxOnTop end,
         function(value)
             NS.db.editBoxOnTop = value
@@ -40,33 +82,80 @@ function NS.InitOptions()
         end
     )
 
-    CreateCheckbox(panel, "Shorten channel names", -76,
+    CreateInput(panel, "Gap above chat tabs (px):", -78,
+        function() return NS.db.editBoxVerticalOffset end,
+        function(value)
+            NS.db.editBoxVerticalOffset = value
+            NS.ApplyEditBoxPosition()
+        end,
+        { numeric = true, minimum = 0, maximum = 100, inputX = 205 }
+    )
+    CreateInput(panel, "Edit box height (px):", -108,
+        function() return NS.db.editBoxHeight end,
+        function(value)
+            NS.db.editBoxHeight = value
+            NS.ApplyEditBoxAppearance()
+        end,
+        { numeric = true, minimum = 18, maximum = 60, inputX = 205 }
+    )
+    CreateInput(panel, "Edit box font size (px):", -138,
+        function() return NS.db.editBoxFontSize end,
+        function(value)
+            NS.db.editBoxFontSize = value
+            NS.ApplyEditBoxAppearance()
+        end,
+        { numeric = true, minimum = 8, maximum = 24, inputX = 205 }
+    )
+
+    CreateCheckbox(panel, "Shorten built-in chat channel labels", -174,
         function() return NS.db.shortenChannels end,
         function(value) NS.db.shortenChannels = value end
     )
+    CreateCheckbox(panel, "Shorten world channel labels", -202,
+        function() return NS.db.shortenWorldChannels end,
+        function(value) NS.db.shortenWorldChannels = value end
+    )
 
-    CreateSection(panel, "Mention alerts", -120)
-    CreateCheckbox(panel, "Enable @character-name alerts", -150,
+    CreateSection(panel, "World channel abbreviations (zone names are preserved)", -240)
+    local worldChannelOptions = {
+        { key = "General", label = "General" },
+        { key = "Trade", label = "Trade" },
+        { key = "LocalDefense", label = "Local defense" },
+        { key = "LookingForGroup", label = "Looking for group" },
+        { key = "WorldDefense", label = "World defense" },
+    }
+    local worldY = -270
+    for _, option in ipairs(worldChannelOptions) do
+        CreateInput(panel, option.label .. ":", worldY,
+            function() return NS.db.worldChannelNames[option.key] end,
+            function(value) NS.db.worldChannelNames[option.key] = value end,
+            { maxLetters = 8, inputX = 205 }
+        )
+        worldY = worldY - 28
+    end
+
+    CreateSection(panel, "Mention alerts", -426)
+    CreateCheckbox(panel, "Enable @character-name alerts", -456,
         function() return NS.db.mentionAlerts.enabled end,
         function(value) NS.db.mentionAlerts.enabled = value end
     )
-    CreateCheckbox(panel, "Play a sound when I am mentioned", -178,
+    CreateCheckbox(panel, "Play a sound when I am mentioned", -484,
         function() return NS.db.mentionAlerts.sound end,
         function(value) NS.db.mentionAlerts.sound = value end
     )
-    CreateCheckbox(panel, "Flash chat tabs that receive the mentioning message", -206,
+    CreateCheckbox(panel, "Flash chat tabs that receive the mentioning message", -512,
         function() return NS.db.mentionAlerts.flashTabs end,
         function(value) NS.db.mentionAlerts.flashTabs = value end
     )
 
-    CreateSection(panel, "Channels monitored for mentions", -250)
+    CreateSection(panel, "Channels monitored for mentions", -556)
     local channelOptions = {
         { key = "PARTY", label = "Party" },
         { key = "INSTANCE", label = "Instance" },
         { key = "RAID", label = "Raid" },
         { key = "GUILD", label = "Guild and Officer" },
     }
-    local y = -280
+    local y = -586
     for _, option in ipairs(channelOptions) do
         CreateCheckbox(panel, option.label, y,
             function() return NS.db.mentionAlerts.alertChannels[option.key] end,

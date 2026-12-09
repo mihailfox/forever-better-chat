@@ -5,7 +5,18 @@ NS.VERSION = "0.1.0"
 
 local defaults = {
     editBoxOnTop = false,
+    editBoxVerticalOffset = 4,
+    editBoxHeight = 32,
+    editBoxFontSize = 14,
     shortenChannels = true,
+    shortenWorldChannels = true,
+    worldChannelNames = {
+        General = "Gen",
+        Trade = "Tr",
+        LocalDefense = "LD",
+        LookingForGroup = "LFG",
+        WorldDefense = "WD",
+    },
     mentionAlerts = {
         enabled = true,
         sound = true,
@@ -23,11 +34,11 @@ local defaults = {
         SAY = "S",
         YELL = "Y",
         PARTY = "P",
-        PARTY_LEADER = "P",
+        PARTY_LEADER = "PL",
         INSTANCE_CHAT = "I",
-        INSTANCE_CHAT_LEADER = "I",
+        INSTANCE_CHAT_LEADER = "IL",
         RAID = "R",
-        RAID_LEADER = "R",
+        RAID_LEADER = "RL",
         RAID_WARNING = "RW",
         GUILD = "G",
         OFFICER = "O",
@@ -88,6 +99,20 @@ init:SetScript("OnEvent", function(_, event, loadedName)
 
     ForeverBetterChatDB = ForeverBetterChatDB or {}
     CopyDefaults(defaults, ForeverBetterChatDB)
+
+    -- Upgrade values that were supplied by the previous addon defaults.
+    -- Preserve any different value in case the user has customized it.
+    local previousLeaderLabels = {
+        PARTY_LEADER = "P",
+        INSTANCE_CHAT_LEADER = "I",
+        RAID_LEADER = "R",
+    }
+    for key, previousValue in pairs(previousLeaderLabels) do
+        if ForeverBetterChatDB.shortNames[key] == previousValue then
+            ForeverBetterChatDB.shortNames[key] = defaults.shortNames[key]
+        end
+    end
+
     NS.db = ForeverBetterChatDB
 
     if NS.InitChatLayout then NS.InitChatLayout() end
