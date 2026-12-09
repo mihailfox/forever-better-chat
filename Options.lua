@@ -149,13 +149,13 @@ local function RegisterSubcategory(panel, idField)
     end
 end
 
-local function CreateNavigationButton(parent, x, y, label, description, categoryID, targetPanel)
+local function CreateNavigationButton(parent, x, y, label, description, categoryIDField, targetPanelField)
     local button = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
     button:SetSize(220, 28)
     button:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
     button:SetText(label)
     button:SetScript("OnClick", function()
-        OpenCategory(categoryID, targetPanel)
+        OpenCategory(NS[categoryIDField], NS[targetPanelField])
     end)
 
     local hint = parent:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
@@ -179,20 +179,20 @@ local function CreateHomePanel()
     local layoutButton = CreateNavigationButton(
         panel, 18, -100, "Chat Layout",
         "Position the chat input box and adjust its size and font.",
-        NS.layoutCategoryID, NS.layoutPanel
+        "layoutCategoryID", "layoutPanel"
     )
     local channelButton = CreateNavigationButton(
         panel, 270, -100, "Channel Labels",
         "Control built-in channel abbreviations and world-channel names.",
-        NS.channelCategoryID, NS.channelPanel
+        "channelCategoryID", "channelPanel"
     )
     CreateNavigationButton(
         panel, 18, -190, "Mentions",
         "Configure @mention autocomplete, alert behavior, monitored channels, and sound.",
-        NS.mentionCategoryID, NS.mentionPanel
+        "mentionCategoryID", "mentionPanel"
     )
 
-    local footer = panel:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
+    local footer = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
     footer:SetPoint("TOPLEFT", layoutButton, "BOTTOMLEFT", 3, -55)
     footer:SetWidth(470)
     footer:SetText("Changes are saved automatically to your Forever Better Chat profile.")
