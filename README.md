@@ -31,7 +31,30 @@ Alerts listen to party, instance, raid, raid-warning, guild, and officer chat ev
 
 ## Development and releases
 
-CI runs Lua 5.1 syntax validation, Luacheck, TOC validation, and ZIP packaging. Tagged releases attach `ForeverBetterChat.zip` to GitHub Releases and publish the same package to CurseForge.
+CI runs Lua 5.1 syntax validation, Luacheck, TOC validation, and ZIP packaging.
+
+### Preparing a release
+
+Use the **Prepare Release** GitHub Actions workflow to bump the addon version and start a release:
+
+1. Push or merge the changes intended for release into `main`, and make sure CI passes.
+2. Open the repository's **Actions** tab and select **Prepare Release**.
+3. Select **Run workflow**, choose the `main` branch, and select the version bump:
+   - **patch**: `0.1.0` → `0.1.1` for compatible bug fixes.
+   - **minor**: `0.1.0` → `0.2.0` for new backward-compatible features.
+   - **major**: `0.1.0` → `1.0.0` for breaking changes.
+4. Run the workflow. It reads the current version from `ForeverBetterChat.toc`, increments it, updates the TOC, commits the change, and creates the matching Git tag.
+5. The workflow then explicitly starts **GitHub Release**, which validates the tag against the TOC, builds `dist/ForeverBetterChat.zip`, attaches it to the GitHub Release, and publishes it to CurseForge.
+
+The TOC version and Git tag are generated from the same calculated version. For example, TOC version `0.2.0` is tagged `v0.2.0`. The workflow pushes the TOC commit and tag atomically, and refuses to reuse an existing tag.
+
+Do not manually edit the TOC version or create a tag for releases prepared through this workflow.
+
+The workflow uses the repository's `GITHUB_TOKEN` with `contents: write` and `actions: write` permissions. The repository's Actions settings and branch protection rules must allow the workflow token to push to `main`. The workflow is intentionally restricted to runs against `main`.
+
+### CurseForge publishing
+
+Tagged releases attach `ForeverBetterChat.zip` to GitHub Releases and publish the same package to CurseForge.
 
 To enable CurseForge publishing, add these repository Actions secrets:
 
