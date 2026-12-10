@@ -100,3 +100,47 @@ jobs:
               --title "Forever Better Chat ${RELEASE_TAG}" \
               --notes-file dist/changelog.md
           fi
+      - name: Publish to CurseForge
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_PROJECT_ID: ${{ secrets.CF_PROJECT_ID }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ -z "${CF_API_TOKEN}" || -z "${CF_PROJECT_ID}" ]]; then
+            echo "::warning::CurseForge publishing skipped. Configure CF_API_TOKEN and CF_PROJECT_ID repository secrets."
+            exit 0
+          fi
+
+          if [[ ! "${CF_PROJECT_ID}" =~ ^[0-9]+$ ]]; then
+            echo "::error::CF_PROJECT_ID must be a numeric CurseForge project ID."
+            exit 1
+          fi
+
+          if [[ "${RELEASE_TAG}" =~ -beta\.[0-9]+$ ]]; then
+            RELEASE_TYPE="beta"
+          else
+            RELEASE_TYPE="release"
+          fi
+
+          test -s dist/ForeverBetterChat.zip
+          METADATA="$(jq -n \
+            --rawfile changelog dist/changelog.md \
+            --arg displayName "Forever Better Chat ${RELEASE_TAG}" \
+            --arg releaseType "${RELEASE_TYPE}" \
+            '{changelog: $changelog, changelogType: "markdown", displayName: $displayName, releaseType: $releaseType}')"
+
+          if ! RESPONSE="$(curl --fail-with-body --silent --show-error --retry 3 --retry-all-errors \
+            --header "X-Api-Token: ${CF_API_TOKEN}" \
+            --form-string "metadata=${METADATA}" \
+            --form "file=@dist/ForeverBetterChat.zip;type=application/zip" \
+            "https://wow.curseforge.com/api/projects/${CF_PROJECT_ID}/upload-file" 2>&1)"; then
+            echo "::error::CurseForge upload request failed."
+            echo "${RESPONSE}"
+            exit 1
+          fi
+
+          FILE_ID="$(jq -er '.id' <<< "${RESPONSE}")"
+          echo "Successfully uploaded Forever Better Chat ${RELEASE_TAG} to CurseForge (file ID: ${FILE_ID})."

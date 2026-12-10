@@ -29,8 +29,13 @@ Type `@Mihail` in the chat edit box to display matching names. Selecting a resul
 
 Alerts listen to party, instance, raid, raid-warning, guild, and officer chat events. Each group can be enabled or disabled separately. A separate option controls whether a plain mention of your character name (without `@`) also triggers an alert.
 
-## Development
+## Development and releases
 
-CI runs Lua 5.1 syntax validation, Luacheck, TOC validation, and ZIP packaging. Tagged releases attach `ForeverBetterChat.zip` to GitHub Releases.
+CI runs Lua 5.1 syntax validation, Luacheck, TOC validation, and ZIP packaging. Tagged releases attach `ForeverBetterChat.zip` to GitHub Releases and publish the same package to CurseForge.
 
-CurseForge publishing is intentionally disabled and no CurseForge upload step or credentials are configured.
+To enable CurseForge publishing, add these repository Actions secrets:
+
+- `CF_API_TOKEN`: CurseForge author API token.
+- `CF_PROJECT_ID`: Numeric CurseForge project ID.
+
+When either secret is not configured, the GitHub Release is still created and the CurseForge upload step is skipped with a warning.
