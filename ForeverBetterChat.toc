@@ -3,7 +3,7 @@
 ## Notes: Chat layout, compact channel labels, @mentions, and configurable chat tab alerts.
 ## IconTexture: Interface\Icons\INV_Misc_Note_01
 ## Author: Mihail Fologea
-## Version: 0.1.0
+## Version: 0.1.1
 ## SavedVariables: ForeverBetterChatDB
 
 Core.lua
