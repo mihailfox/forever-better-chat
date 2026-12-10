@@ -65,7 +65,30 @@ local function ApplyEditBoxPosition(chatFrame)
     local height = GetEditBoxHeight()
     editBox:ClearAllPoints()
 
-    if NS.db.editBoxOnTop then
+    local anchorMode = NS.db.editBoxAnchor
+    if not anchorMode then
+        anchorMode = NS.db.editBoxOnTop and "CHAT_TOP" or "CHAT_BOTTOM"
+    end
+
+    if anchorMode == "SCREEN_CENTER" then
+        -- Keep the edit box's width aligned with its chat frame, but anchor its
+        -- center point to UIParent so the input remains centered on the screen.
+        local width = chatFrame.GetWidth and chatFrame:GetWidth() or 0
+        if not width or width <= 0 then
+            width = editBox.GetWidth and editBox:GetWidth() or 0
+        end
+        if width and width > 0 then
+            editBox:SetWidth(width)
+        end
+        editBox:SetHeight(height)
+        editBox:SetPoint(
+            "CENTER",
+            _G.UIParent,
+            "CENTER",
+            tonumber(NS.db.editBoxCenterXOffset) or 0,
+            tonumber(NS.db.editBoxCenterYOffset) or 0
+        )
+    elseif anchorMode == "CHAT_TOP" then
         local tab = chatFrame.GetName and _G[chatFrame:GetName() .. "Tab"]
         local tabHeight = 0
         if tab and (not tab.IsShown or tab:IsShown()) and tab.GetHeight then

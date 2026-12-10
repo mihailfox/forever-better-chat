@@ -304,33 +304,45 @@ local function CreateChatLayoutPanel()
     local panel = CreateFrame("Frame")
     panel.name = "Chat Layout"
     NS.layoutPanel = panel
-    local content = CreateScrollableOptionsPanel(panel, 540)
+    local content = CreateScrollableOptionsPanel(panel, 680)
 
     CreateOptionsHeader(content, "Chat Layout", "Control the placement and appearance of the chat input box.")
 
     local placement = CreateOptionsCard(
         content,
-        "PLACEMENT",
-        "Choose where the chat input box appears and adjust its spacing.",
+        "POSITION & ALIGNMENT",
+        "Choose the anchor point for the chat input box. Center offsets are measured from the middle of the screen.",
         88,
-        164
+        320
     )
 
-    local positionCheckbox = CreateOptionsCheckbox(
+    local positionChoices = {
+        { label = "Below chat frame", value = "CHAT_BOTTOM" },
+        { label = "Above chat tabs", value = "CHAT_TOP" },
+        { label = "Center of screen", value = "SCREEN_CENTER" },
+    }
+
+    CreateDropdown(
         placement,
-        "Move chat edit box above the chat tabs",
-        NS.db.editBoxOnTop,
+        "Position anchor:",
+        -72,
+        positionChoices,
+        function()
+            return NS.db.editBoxAnchor or (NS.db.editBoxOnTop and "CHAT_TOP" or "CHAT_BOTTOM")
+        end,
         function(value)
-            NS.db.editBoxOnTop = value
+            NS.db.editBoxAnchor = value
+            -- Keep the legacy setting synchronized for older configurations.
+            NS.db.editBoxOnTop = value == "CHAT_TOP"
             NS.ApplyEditBoxPosition()
-        end
+        end,
+        190
     )
-    positionCheckbox:SetPoint("TOPLEFT", placement, "TOPLEFT", 18, -68)
 
     CreateSlider(
         placement,
         "Gap above chat tabs",
-        -112,
+        -126,
         0,
         100,
         1,
@@ -342,11 +354,41 @@ local function CreateChatLayoutPanel()
         "px"
     )
 
+    CreateSlider(
+        placement,
+        "Center horizontal offset",
+        -190,
+        -800,
+        800,
+        5,
+        function() return NS.db.editBoxCenterXOffset end,
+        function(value)
+            NS.db.editBoxCenterXOffset = value
+            NS.ApplyEditBoxPosition()
+        end,
+        "px"
+    )
+
+    CreateSlider(
+        placement,
+        "Center vertical offset",
+        -254,
+        -500,
+        500,
+        5,
+        function() return NS.db.editBoxCenterYOffset end,
+        function(value)
+            NS.db.editBoxCenterYOffset = value
+            NS.ApplyEditBoxPosition()
+        end,
+        "px"
+    )
+
     local appearance = CreateOptionsCard(
         content,
         "SIZE & TYPOGRAPHY",
         "Adjust the input box height and text size.",
-        274,
+        440,
         190
     )
 

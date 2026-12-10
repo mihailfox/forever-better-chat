@@ -5,7 +5,10 @@ NS.VERSION = "0.1.0"
 
 local defaults = {
     editBoxOnTop = false,
+    editBoxAnchor = "CHAT_BOTTOM",
     editBoxVerticalOffset = 4,
+    editBoxCenterXOffset = 0,
+    editBoxCenterYOffset = 0,
     editBoxHeight = 32,
     editBoxFontSize = 14,
     shortenChannels = true,
@@ -107,7 +110,24 @@ init:SetScript("OnEvent", function(_, event, loadedName)
     end
 
     ForeverBetterChatDB = ForeverBetterChatDB or {}
+    local savedAnchorMode = ForeverBetterChatDB.editBoxAnchor
     CopyDefaults(defaults, ForeverBetterChatDB)
+
+    local validAnchorModes = {
+        CHAT_BOTTOM = true,
+        CHAT_TOP = true,
+        SCREEN_CENTER = true,
+    }
+    if not validAnchorModes[savedAnchorMode] then
+        -- Migrate the original checkbox setting without changing existing layouts.
+        savedAnchorMode = ForeverBetterChatDB.editBoxOnTop and "CHAT_TOP" or "CHAT_BOTTOM"
+    end
+    ForeverBetterChatDB.editBoxAnchor = savedAnchorMode
+    ForeverBetterChatDB.editBoxOnTop = savedAnchorMode == "CHAT_TOP"
+
+    ForeverBetterChatDB.editBoxVerticalOffset = SnapSliderValue(ForeverBetterChatDB.editBoxVerticalOffset, 0, 100, 1)
+    ForeverBetterChatDB.editBoxCenterXOffset = SnapSliderValue(ForeverBetterChatDB.editBoxCenterXOffset, -800, 800, 5)
+    ForeverBetterChatDB.editBoxCenterYOffset = SnapSliderValue(ForeverBetterChatDB.editBoxCenterYOffset, -500, 500, 5)
     ForeverBetterChatDB.editBoxHeight = SnapSliderValue(ForeverBetterChatDB.editBoxHeight, 32, 60, 2)
     ForeverBetterChatDB.editBoxFontSize = SnapSliderValue(ForeverBetterChatDB.editBoxFontSize, 14, 44, 2)
 
