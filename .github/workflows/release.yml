@@ -21,26 +21,33 @@ jobs:
   validate:
     name: Validate tagged source
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Check out tagged source
         uses: actions/checkout@v7
         with:
           ref: ${{ inputs.release_tag || github.ref }}
+          fetch-depth: 0
           persist-credentials: false
+
       - name: Set up Lua 5.1
         uses: leafo/gh-actions-lua@v13
         with:
           luaVersion: "5.1.5"
+
       - name: Set up LuaRocks
         uses: leafo/gh-actions-luarocks@v6
         with:
           luarocksVersion: "3.13.0"
+
       - name: Set up Python
         uses: actions/setup-python@v6
         with:
           python-version: "3.x"
+
       - name: Install lint dependency
         run: luarocks install luacheck 1.2.0
+
       - name: Validate Lua and package addon
         shell: bash
         run: |
@@ -50,97 +57,159 @@ jobs:
           done
           luacheck --config .luacheckrc --no-color Core.lua ChatLayout.lua ChannelNames.lua Mentions.lua Options.lua
           python3 scripts/validate_toc.py --package-output dist/ForeverBetterChat.zip
-      - name: Validate tag matches addon version
+
+      - name: Validate release tag and addon version
         id: release
         env:
           REQUESTED_RELEASE_TAG: ${{ inputs.release_tag }}
         shell: bash
         run: |
           set -euo pipefail
+
           if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
             TAG="${REQUESTED_RELEASE_TAG}"
           else
             TAG="${GITHUB_REF_NAME}"
           fi
-          if [[ ! "${TAG}" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)(-beta\.[0-9]+)?$ ]]; then
-            echo "Unsupported release tag: ${TAG}"
+
+          if [[ "${TAG}" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)(-beta\.[0-9]+)?$ ]]; then
+            TAG_VERSION="${BASH_REMATCH[1]}"
+            if [[ "${TAG}" == *-beta.* ]]; then
+              RELEASE_TYPE="beta"
+            else
+              RELEASE_TYPE="release"
+            fi
+          else
+            echo "Unsupported tag '${TAG}'. Expected vX.Y.Z or vX.Y.Z-beta.N."
             exit 1
           fi
-          TAG_VERSION="${BASH_REMATCH[1]}"
+
           TOC_VERSION="$(sed -nE 's/^## Version:[[:space:]]*([0-9]+\.[0-9]+\.[0-9]+)[[:space:]]*$/\1/p' ForeverBetterChat.toc | head -n 1)"
-          test -n "${TOC_VERSION}"
-          if [[ "${TAG_VERSION}" != "${TOC_VERSION}" ]]; then
-            echo "Tag version ${TAG_VERSION} does not match TOC version ${TOC_VERSION}"
+          if [[ -z "${TOC_VERSION}" ]]; then
+            echo "Could not read a semantic version from ForeverBetterChat.toc."
             exit 1
           fi
+          if [[ "${TAG_VERSION}" != "${TOC_VERSION}" ]]; then
+            echo "Tag version ${TAG_VERSION} does not match TOC version ${TOC_VERSION}."
+            echo "Update ## Version in ForeverBetterChat.toc before tagging."
+            exit 1
+          fi
+
+          if [[ ! -s dist/ForeverBetterChat.zip ]]; then
+            echo "Addon ZIP is missing or empty."
+            exit 1
+          fi
+
           echo "tag=${TAG}" >> "${GITHUB_OUTPUT}"
-      - name: Generate release notes
+          echo "version=${TAG_VERSION}" >> "${GITHUB_OUTPUT}"
+          echo "release_type=${RELEASE_TYPE}" >> "${GITHUB_OUTPUT}"
+
+      - name: Generate release changelog
         env:
-          RELEASE_TAG: ${{ steps.release.outputs.tag }}
-        run: |
-          git fetch --force --tags
-          if PREVIOUS_TAG="$(git describe --tags --abbrev=0 "${RELEASE_TAG}^" 2>/dev/null)"; then
-            git log --no-merges --format='- %s (%h)' "${PREVIOUS_TAG}..${RELEASE_TAG}" > dist/changelog.md
-          else
-            git log --no-merges -n 20 --format='- %s (%h)' "${RELEASE_TAG}" > dist/changelog.md
-          fi
-          if [[ ! -s dist/changelog.md ]]; then
-            echo "Release ${RELEASE_TAG}" > dist/changelog.md
-          fi
-      - name: Create or update GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ steps.release.outputs.tag }}
-        run: |
-          if gh release view "${RELEASE_TAG}" >/dev/null 2>&1; then
-            gh release edit "${RELEASE_TAG}" --title "Forever Better Chat ${RELEASE_TAG}" --notes-file dist/changelog.md
-            gh release upload "${RELEASE_TAG}" dist/ForeverBetterChat.zip --clobber
-          else
-            gh release create "${RELEASE_TAG}" dist/ForeverBetterChat.zip \
-              --title "Forever Better Chat ${RELEASE_TAG}" \
-              --notes-file dist/changelog.md
-          fi
-      - name: Publish to CurseForge
-        env:
-          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
-          CF_PROJECT_ID: ${{ secrets.CF_PROJECT_ID }}
           RELEASE_TAG: ${{ steps.release.outputs.tag }}
         shell: bash
         run: |
           set -euo pipefail
 
-          if [[ -z "${CF_API_TOKEN}" || -z "${CF_PROJECT_ID}" ]]; then
-            echo "::warning::CurseForge publishing skipped. Configure CF_API_TOKEN and CF_PROJECT_ID repository secrets."
-            exit 0
+          if PREVIOUS_TAG="$(git describe --tags --abbrev=0 "${RELEASE_TAG}^" 2>/dev/null)"; then
+            CHANGELOG="$(git log --no-merges --format='- %s (%h)' "${PREVIOUS_TAG}..${RELEASE_TAG}")"
+          else
+            CHANGELOG="$(git log --no-merges -n 20 --format='- %s (%h)' "${RELEASE_TAG}")"
           fi
 
-          if [[ ! "${CF_PROJECT_ID}" =~ ^[0-9]+$ ]]; then
-            echo "::error::CF_PROJECT_ID must be a numeric CurseForge project ID."
+          if [[ -z "${CHANGELOG}" ]]; then
+            CHANGELOG="Automated release for ${RELEASE_TAG}."
+          fi
+
+          printf '%s\n' "${CHANGELOG}" > dist/changelog.md
+
+      - name: Create or update GitHub Release and attach addon ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+          RELEASE_TYPE: ${{ steps.release.outputs.release_type }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          TITLE="Forever Better Chat ${RELEASE_TAG}"
+
+          if gh release view "${RELEASE_TAG}" >/dev/null 2>&1; then
+            echo "GitHub Release ${RELEASE_TAG} already exists; updating its notes and addon asset."
+            gh release edit "${RELEASE_TAG}" \
+              --title "${TITLE}" \
+              --notes-file dist/changelog.md
+            gh release upload "${RELEASE_TAG}" \
+              dist/ForeverBetterChat.zip \
+              --clobber
+          else
+            release_args=(
+              "${RELEASE_TAG}"
+              "dist/ForeverBetterChat.zip"
+              --title "${TITLE}"
+              --notes-file dist/changelog.md
+            )
+            if [[ "${RELEASE_TYPE}" == "beta" ]]; then
+              release_args+=(--prerelease)
+            fi
+            gh release create "${release_args[@]}"
+          fi
+
+          echo "GitHub Release ${RELEASE_TAG} now includes dist/ForeverBetterChat.zip."
+
+      - name: Upload addon to CurseForge
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_PROJECT_ID: ${{ secrets.CF_PROJECT_ID }}
+          CF_GAME_VERSION: ${{ vars.WOW_FOREVER_GAME_VERSION }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+          RELEASE_TYPE: ${{ steps.release.outputs.release_type }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ -z "${CF_API_TOKEN}" ]]; then
+            echo "Missing GitHub Actions secret: CF_API_TOKEN."
             exit 1
           fi
-
-          if [[ "${RELEASE_TAG}" =~ -beta\.[0-9]+$ ]]; then
-            RELEASE_TYPE="beta"
-          else
-            RELEASE_TYPE="release"
+          if [[ ! "${CF_PROJECT_ID}" =~ ^[0-9]+$ ]]; then
+            echo "Missing or invalid GitHub Actions secret: CF_PROJECT_ID."
+            exit 1
+          fi
+          if [[ -z "${CF_GAME_VERSION}" ]]; then
+            echo "Missing GitHub Actions repository variable: WOW_FOREVER_GAME_VERSION."
+            echo "Set WOW_FOREVER_GAME_VERSION under Settings > Secrets and variables > Actions > Variables."
+            exit 1
           fi
 
           test -s dist/ForeverBetterChat.zip
+
           METADATA="$(jq -n \
             --rawfile changelog dist/changelog.md \
-            --arg displayName "Forever Better Chat ${RELEASE_TAG}" \
             --arg releaseType "${RELEASE_TYPE}" \
-            '{changelog: $changelog, changelogType: "markdown", displayName: $displayName, releaseType: $releaseType}')"
+            --arg displayName "Forever Better Chat ${RELEASE_TAG}" \
+            --arg gameVersion "${CF_GAME_VERSION}" \
+            '{
+              changelog: $changelog,
+              changelogType: "markdown",
+              displayName: $displayName,
+              gameVersionNames: [$gameVersion],
+              releaseType: $releaseType
+            }')"
 
-          if ! RESPONSE="$(curl --fail-with-body --silent --show-error --retry 3 --retry-all-errors \
+          RESPONSE="$(curl --fail-with-body --silent --show-error \
+            --request POST \
             --header "X-Api-Token: ${CF_API_TOKEN}" \
             --form-string "metadata=${METADATA}" \
             --form "file=@dist/ForeverBetterChat.zip;type=application/zip" \
-            "https://wow.curseforge.com/api/projects/${CF_PROJECT_ID}/upload-file" 2>&1)"; then
-            echo "::error::CurseForge upload request failed."
-            echo "${RESPONSE}"
+            "https://wow.curseforge.com/api/projects/${CF_PROJECT_ID}/upload-file")"
+
+          FILE_ID="$(printf '%s' "${RESPONSE}" | jq -r '.id // empty')"
+          if [[ -z "${FILE_ID}" ]]; then
+            echo "CurseForge did not return an uploaded file ID."
+            printf '%s\n' "${RESPONSE}"
             exit 1
           fi
 
-          FILE_ID="$(jq -er '.id' <<< "${RESPONSE}")"
-          echo "Successfully uploaded Forever Better Chat ${RELEASE_TAG} to CurseForge (file ID: ${FILE_ID})."
+          echo "Uploaded ${RELEASE_TAG} to CurseForge with game version ${CF_GAME_VERSION}."
+          echo "CurseForge file ID: ${FILE_ID}."
