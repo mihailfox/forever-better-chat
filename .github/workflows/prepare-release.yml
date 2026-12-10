@@ -113,7 +113,7 @@ jobs:
           {
             echo "## Release prepared"
             echo ""
-            echo "- TOC version: ` ${NEXT_VERSION} `"
-            echo "- Git tag: ` ${RELEASE_TAG} `"
+            echo "- TOC version: ${NEXT_VERSION}"
+            echo "- Git tag: ${RELEASE_TAG}"
             echo "- Release workflow: [GitHub Release](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/workflows/release.yml)"
           } >> "${GITHUB_STEP_SUMMARY}"
