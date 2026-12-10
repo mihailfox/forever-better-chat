@@ -506,7 +506,7 @@ local function CreateMentionsPanel()
     local panel = CreateFrame("Frame")
     panel.name = "Mentions"
     NS.mentionPanel = panel
-    local content = CreateScrollableOptionsPanel(panel, 820)
+    local content = CreateScrollableOptionsPanel(panel, 830)
 
     CreateOptionsHeader(
         content,
@@ -519,7 +519,7 @@ local function CreateMentionsPanel()
         "MENTION BEHAVIOR",
         "Configure autocomplete and the conditions that trigger a notification.",
         88,
-        220
+        248
     )
 
     local autocomplete = CreateOptionsCheckbox(
@@ -565,13 +565,13 @@ local function CreateMentionsPanel()
         NS.db.mentionAlerts.alertOnBareName,
         function(value) NS.db.mentionAlerts.alertOnBareName = value end
     )
-    bareName:SetPoint("TOPLEFT", behavior, "TOP", 12, -182)
+    bareName:SetPoint("TOPLEFT", behavior, "TOPLEFT", 18, -220)
 
     local channels = CreateOptionsCard(
         content,
         "MONITORED CHANNELS",
         "Select the chat channels that should trigger mention alerts.",
-        332,
+        360,
         176
     )
 
@@ -626,7 +626,7 @@ local function CreateMentionsPanel()
         content,
         "ALERT AUDIO",
         "Choose the mention sound, output channel, and preview the selected sound.",
-        532,
+        560,
         236
     )
 
