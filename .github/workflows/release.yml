@@ -161,7 +161,7 @@ jobs:
         env:
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
           CF_PROJECT_ID: ${{ secrets.CF_PROJECT_ID }}
-          CF_GAME_VERSION: ${{ vars.WOW_FOREVER_GAME_VERSION }}
+          CF_GAME_VERSION: ${{ vars.CF_GAME_VERSION }}
           RELEASE_TAG: ${{ steps.release.outputs.tag }}
           RELEASE_TYPE: ${{ steps.release.outputs.release_type }}
         shell: bash
@@ -177,8 +177,8 @@ jobs:
             exit 1
           fi
           if [[ -z "${CF_GAME_VERSION}" ]]; then
-            echo "Missing GitHub Actions repository variable: WOW_FOREVER_GAME_VERSION."
-            echo "Set WOW_FOREVER_GAME_VERSION under Settings > Secrets and variables > Actions > Variables."
+            echo "Missing GitHub Actions repository variable: CF_GAME_VERSION."
+            echo "Set CF_GAME_VERSION under Settings > Secrets and variables > Actions > Variables."
             exit 1
           fi
 
