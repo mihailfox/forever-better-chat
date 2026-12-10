@@ -2,77 +2,148 @@ local _, NS = ...
 
 local ADDON_ICON = "Interface\\Icons\\INV_Misc_Note_01"
 
-local function CreatePageHeader(parent, titleText, description)
+-- Shared options-page styling used throughout the addon.
+local function CreateOptionsHeader(parent, titleText, subtitleText)
+    local accent = parent:CreateTexture(nil, "ARTWORK")
+    accent:SetTexture("Interface\\Buttons\\WHITE8X8")
+    accent:SetVertexColor(0.20, 0.62, 0.92, 1)
+    accent:SetSize(3, 38)
+    accent:SetPoint("TOPLEFT", parent, "TOPLEFT", 17, -17)
+
     local icon = parent:CreateTexture(nil, "ARTWORK")
     icon:SetSize(30, 30)
     icon:SetTexture(ADDON_ICON)
     icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-    icon:SetPoint("TOPLEFT", 16, -16)
+    icon:SetPoint("LEFT", accent, "RIGHT", 10, 0)
 
     local title = parent:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
     title:SetPoint("LEFT", icon, "RIGHT", 10, 0)
     title:SetText(titleText)
+    title:SetTextColor(1, 0.82, 0.35)
 
-    local sub = parent:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-    sub:SetPoint("TOPLEFT", icon, "BOTTOMLEFT", 0, -10)
-    sub:SetWidth(500)
-    sub:SetText(description)
+    local subtitle = parent:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    subtitle:SetPoint("TOPLEFT", icon, "BOTTOMLEFT", 0, -6)
+    subtitle:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -12, -36)
+    subtitle:SetJustifyH("LEFT")
+    subtitle:SetWordWrap(true)
+    subtitle:SetText(subtitleText or "")
+
+    return 72
 end
 
-local function CreateSection(parent, label, y)
-    local heading = parent:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
-    heading:SetPoint("TOPLEFT", 18, y)
-    heading:SetText(label)
+local function CreateOptionsCard(parent, titleText, descriptionText, topOffset, height)
+    local card = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+    card:SetPoint("TOPLEFT", parent, "TOPLEFT", 18, -topOffset)
+    card:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -18, -topOffset)
+    card:SetHeight(height)
+    card:SetBackdrop({
+        bgFile = "Interface\\Buttons\\WHITE8X8",
+        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+        tile = false,
+        edgeSize = 12,
+        insets = { left = 4, right = 4, top = 4, bottom = 4 },
+    })
+    card:SetBackdropColor(0.025, 0.035, 0.055, 0.92)
+    card:SetBackdropBorderColor(0.24, 0.34, 0.46, 0.85)
 
-    local divider = parent:CreateTexture(nil, "ARTWORK")
-    divider:SetColorTexture(0.35, 0.35, 0.35, 0.55)
-    divider:SetPoint("TOPLEFT", 18, y - 24)
-    divider:SetSize(500, 1)
+    local accent = card:CreateTexture(nil, "ARTWORK")
+    accent:SetTexture("Interface\\Buttons\\WHITE8X8")
+    accent:SetVertexColor(0.20, 0.62, 0.92, 0.9)
+    accent:SetSize(2, 22)
+    accent:SetPoint("TOPLEFT", card, "TOPLEFT", 13, -11)
+
+    local heading = card:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+    heading:SetPoint("LEFT", accent, "RIGHT", 8, 0)
+    heading:SetText(titleText)
+    heading:SetTextColor(0.55, 0.78, 1)
+
+    if descriptionText and descriptionText ~= "" then
+        local description = card:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+        description:SetPoint("TOPLEFT", card, "TOPLEFT", 18, -36)
+        description:SetPoint("TOPRIGHT", card, "TOPRIGHT", -16, -36)
+        description:SetJustifyH("LEFT")
+        description:SetWordWrap(true)
+        description:SetText(descriptionText)
+    end
+
+    local divider = card:CreateTexture(nil, "ARTWORK")
+    divider:SetTexture("Interface\\Buttons\\WHITE8X8")
+    divider:SetVertexColor(0.24, 0.34, 0.46, 0.55)
+    divider:SetHeight(1)
+    divider:SetPoint("TOPLEFT", card, "TOPLEFT", 16, -51)
+    divider:SetPoint("TOPRIGHT", card, "TOPRIGHT", -16, -51)
+
+    return card
 end
 
-local function CreateScrollableContent(panel, contentHeight)
+local function CreateScrollableOptionsPanel(panel, contentHeight)
     local scrollFrame = CreateFrame("ScrollFrame", nil, panel, "UIPanelScrollFrameTemplate")
-    scrollFrame:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, -8)
-    scrollFrame:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -30, 8)
+    scrollFrame:SetPoint("TOPLEFT", panel, "TOPLEFT", 4, -6)
+    scrollFrame:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -30, 6)
     scrollFrame:EnableMouseWheel(true)
-    scrollFrame:SetScript("OnMouseWheel", function(self, delta)
-        local currentScroll = self:GetVerticalScroll()
-        local scrollRange = self:GetVerticalScrollRange()
-        self:SetVerticalScroll(math.max(0, math.min(scrollRange, currentScroll - delta * 30)))
-    end)
 
     local content = CreateFrame("Frame", nil, scrollFrame)
-    content:SetSize(560, contentHeight)
+    content:SetSize(640, contentHeight)
     content:SetPoint("TOPLEFT", scrollFrame, "TOPLEFT", 0, 0)
     scrollFrame:SetScrollChild(content)
 
+    local function UpdateContentWidth(self, width)
+        local availableWidth = width or self:GetWidth()
+        if availableWidth and availableWidth > 200 then
+            content:SetWidth(availableWidth - 8)
+        end
+    end
+
+    scrollFrame:HookScript("OnSizeChanged", UpdateContentWidth)
+    UpdateContentWidth(scrollFrame, scrollFrame:GetWidth())
+
+    scrollFrame:SetScript("OnMouseWheel", function(self, delta)
+        local current = self:GetVerticalScroll() or 0
+        local maxScroll = self:GetVerticalScrollRange()
+        if not maxScroll then
+            maxScroll = math.max(0, content:GetHeight() - self:GetHeight())
+        end
+        local step = math.max(60, self:GetHeight() * 0.25)
+        self:SetVerticalScroll(math.max(0, math.min(maxScroll, current - (delta * step))))
+    end)
+
+    panel.optionsScrollFrame = scrollFrame
+    panel.optionsContent = content
     return content
 end
 
-local function CreateCheckbox(parent, label, y, getter, setter)
-    local check = CreateFrame("CheckButton", nil, parent, "InterfaceOptionsCheckButtonTemplate")
-    check:SetPoint("TOPLEFT", 18, y)
-    check.Text:SetText(label)
-    check:SetChecked(getter())
-    check:SetScript("OnClick", function(self)
-        setter(self:GetChecked())
+local function CreateOptionsCheckbox(parent, labelText, initialValue, onChanged)
+    local checkbox = CreateFrame("CheckButton", nil, parent, "InterfaceOptionsCheckButtonTemplate")
+    checkbox:SetSize(26, 26)
+    checkbox.Text:SetFontObject("GameFontHighlight")
+    checkbox.Text:SetText(labelText)
+    checkbox:SetChecked(initialValue and true or false)
+    checkbox:SetScript("OnClick", function(self)
+        onChanged(self:GetChecked())
     end)
-    return check
+    return checkbox
 end
 
-local function CreateSlider(parent, label, y, minimum, maximum, step, getter, setter)
-    local labelText = parent:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-    labelText:SetPoint("TOPLEFT", 18, y)
-    labelText:SetText(label)
+local function CreateOptionsButton(parent, labelText, width, onClick)
+    local button = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+    button:SetSize(width or 110, 26)
+    button:SetText(labelText)
+    button:SetScript("OnClick", onClick)
+    return button
+end
+
+local function CreateSlider(parent, labelText, y, minimum, maximum, step, getter, setter, suffix)
+    local label = parent:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+    label:SetPoint("TOPLEFT", parent, "TOPLEFT", 18, y)
+    label:SetText(labelText)
 
     local valueText = parent:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-    valueText:SetPoint("TOPLEFT", 390, y)
-    valueText:SetWidth(55)
+    valueText:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -18, y)
     valueText:SetJustifyH("RIGHT")
 
     local slider = CreateFrame("Slider", nil, parent, "OptionsSliderTemplate")
-    slider:SetPoint("TOPLEFT", parent, "TOPLEFT", 18, y - 22)
-    slider:SetWidth(350)
+    slider:SetPoint("TOPLEFT", parent, "TOPLEFT", 18, y - 25)
+    slider:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -18, y - 25)
     slider:SetHeight(16)
     slider:SetMinMaxValues(minimum, maximum)
     slider:SetValueStep(step)
@@ -80,35 +151,42 @@ local function CreateSlider(parent, label, y, minimum, maximum, step, getter, se
         slider:SetObeyStepOnDrag(true)
     end
 
-    local function UpdateValue(value, apply)
+    local function SnapValue(value)
         local snapped = minimum + math.floor(((value - minimum) / step) + 0.5) * step
-        snapped = math.max(minimum, math.min(maximum, snapped))
-        valueText:SetText(string.format("%.0f", snapped))
-        if apply then
-            setter(snapped)
-        end
+        return math.max(minimum, math.min(maximum, snapped))
     end
 
-    local initialValue = tonumber(getter()) or minimum
-    initialValue = minimum + math.floor(((initialValue - minimum) / step) + 0.5) * step
-    initialValue = math.max(minimum, math.min(maximum, initialValue))
+    local function FormatValue(value)
+        local formatted = string.format("%.0f", value)
+        if suffix and suffix ~= "" then
+            formatted = formatted .. " " .. suffix
+        end
+        return formatted
+    end
+
+    local initialValue = SnapValue(tonumber(getter()) or minimum)
     slider:SetValue(initialValue)
-    UpdateValue(slider:GetValue(), false)
+    valueText:SetText(FormatValue(initialValue))
+    if slider.Low then slider.Low:SetText(FormatValue(minimum)) end
+    if slider.High then slider.High:SetText(FormatValue(maximum)) end
+
     slider:SetScript("OnValueChanged", function(_, value)
-        UpdateValue(value, true)
+        local snapped = SnapValue(value)
+        valueText:SetText(FormatValue(snapped))
+        setter(snapped)
     end)
 
     return slider
 end
 
-local function CreateDropdown(parent, label, y, choices, getter, setter, width)
-    local labelText = parent:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-    labelText:SetPoint("TOPLEFT", 18, y)
-    labelText:SetText(label)
+local function CreateDropdown(parent, labelText, y, choices, getter, setter, width)
+    local label = parent:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+    label:SetPoint("TOPLEFT", parent, "TOPLEFT", 18, y)
+    label:SetText(labelText)
 
     local dropdown = CreateFrame("Frame", nil, parent, "UIDropDownMenuTemplate")
-    dropdown:SetPoint("TOPLEFT", parent, "TOPLEFT", 190, y + 5)
-    UIDropDownMenu_SetWidth(dropdown, width or 135)
+    dropdown:SetPoint("TOPLEFT", parent, "TOPLEFT", 176, y + 5)
+    UIDropDownMenu_SetWidth(dropdown, width or 170)
     UIDropDownMenu_JustifyText(dropdown, "LEFT")
 
     local function FindChoice(value)
@@ -117,7 +195,6 @@ local function CreateDropdown(parent, label, y, choices, getter, setter, width)
                 return choice
             end
         end
-        return nil
     end
 
     UIDropDownMenu_Initialize(dropdown, function(_, level)
@@ -168,19 +245,19 @@ local function RegisterSubcategory(panel, idField)
     end
 end
 
-local function CreateNavigationButton(parent, x, y, label, description, categoryIDField, targetPanelField)
-    local button = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
-    button:SetSize(220, 28)
-    button:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
-    button:SetText(label)
-    button:SetScript("OnClick", function()
+local function CreateNavigationButton(parent, y, label, description, categoryIDField, targetPanelField)
+    local button = CreateOptionsButton(parent, label, 190, function()
         OpenCategory(NS[categoryIDField], NS[targetPanelField])
     end)
+    button:SetPoint("TOPLEFT", parent, "TOPLEFT", 18, y)
 
     local hint = parent:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-    hint:SetPoint("TOPLEFT", button, "BOTTOMLEFT", 3, -6)
-    hint:SetWidth(215)
+    hint:SetPoint("LEFT", button, "RIGHT", 14, 0)
+    hint:SetWidth(340)
+    hint:SetJustifyH("LEFT")
+    hint:SetWordWrap(true)
     hint:SetText(description)
+
     return button
 end
 
@@ -189,32 +266,37 @@ local function CreateHomePanel()
     panel.name = "Forever Better Chat"
     NS.panel = panel
 
-    CreatePageHeader(
+    CreateOptionsHeader(
         panel,
         "Forever Better Chat",
-        "Configure the chat input box, channel labels, and mention notifications. Select a section below or expand Forever Better Chat in the Settings sidebar."
+        "Improve chat readability and control how mentions are suggested and announced. Select a section below or use the Settings sidebar."
+    )
+
+    local navigation = CreateOptionsCard(
+        panel,
+        "CHAT SETTINGS",
+        "Configure the chat input box, channel labels, and mention notifications.",
+        88,
+        240
     )
 
     CreateNavigationButton(
-        panel, 18, -100, "Chat Layout",
+        navigation, -70, "Chat Layout",
         "Position the chat input box and adjust its size and font.",
         "layoutCategoryID", "layoutPanel"
     )
     CreateNavigationButton(
-        panel, 270, -100, "Channel Labels",
-        "Control built-in channel abbreviations and world-channel names.",
+        navigation, -126, "Channel Labels",
+        "Shorten built-in channel labels and customize world-channel abbreviations.",
         "channelCategoryID", "channelPanel"
     )
-    local mentionButton = CreateNavigationButton(
-        panel, 18, -190, "Mentions",
-        "Configure @mention autocomplete, alert behavior, monitored channels, and sound.",
+    CreateNavigationButton(
+        navigation, -182, "Mentions",
+        "Configure autocomplete, monitored channels, alert sounds, and chat-tab notifications.",
         "mentionCategoryID", "mentionPanel"
     )
 
-    local footer = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-    footer:SetPoint("TOPLEFT", mentionButton, "BOTTOMLEFT", 3, -28)
-    footer:SetWidth(470)
-    footer:SetText("Changes are saved automatically to your Forever Better Chat profile.")
+    panel:SetHeight(370)
     return panel
 end
 
@@ -222,39 +304,80 @@ local function CreateChatLayoutPanel()
     local panel = CreateFrame("Frame")
     panel.name = "Chat Layout"
     NS.layoutPanel = panel
+    local content = CreateScrollableOptionsPanel(panel, 540)
 
-    CreatePageHeader(panel, "Chat Layout", "Control the placement and appearance of the chat input box.")
+    CreateOptionsHeader(content, "Chat Layout", "Control the placement and appearance of the chat input box.")
 
-    CreateSection(panel, "Placement", -88)
-    CreateCheckbox(panel, "Move chat edit box above the chat tabs", -124,
-        function() return NS.db.editBoxOnTop end,
+    local placement = CreateOptionsCard(
+        content,
+        "PLACEMENT",
+        "Choose where the chat input box appears and adjust its spacing.",
+        88,
+        164
+    )
+
+    local positionCheckbox = CreateOptionsCheckbox(
+        placement,
+        "Move chat edit box above the chat tabs",
+        NS.db.editBoxOnTop,
         function(value)
             NS.db.editBoxOnTop = value
             NS.ApplyEditBoxPosition()
         end
     )
-    CreateSlider(panel, "Gap above chat tabs (px):", -166, 0, 100, 1,
+    positionCheckbox:SetPoint("TOPLEFT", placement, "TOPLEFT", 18, -68)
+
+    CreateSlider(
+        placement,
+        "Gap above chat tabs",
+        -112,
+        0,
+        100,
+        1,
         function() return NS.db.editBoxVerticalOffset end,
         function(value)
             NS.db.editBoxVerticalOffset = value
             NS.ApplyEditBoxPosition()
-        end
+        end,
+        "px"
     )
 
-    CreateSection(panel, "Size and typography", -240)
-    CreateSlider(panel, "Edit box height (px):", -276, 32, 60, 2,
+    local appearance = CreateOptionsCard(
+        content,
+        "SIZE & TYPOGRAPHY",
+        "Adjust the input box height and text size.",
+        274,
+        190
+    )
+
+    CreateSlider(
+        appearance,
+        "Edit box height",
+        -68,
+        32,
+        60,
+        2,
         function() return NS.db.editBoxHeight end,
         function(value)
             NS.db.editBoxHeight = value
             NS.ApplyEditBoxAppearance()
-        end
+        end,
+        "px"
     )
-    CreateSlider(panel, "Edit box font size (px):", -336, 14, 44, 2,
+
+    CreateSlider(
+        appearance,
+        "Edit box font size",
+        -132,
+        14,
+        44,
+        2,
         function() return NS.db.editBoxFontSize end,
         function(value)
             NS.db.editBoxFontSize = value
             NS.ApplyEditBoxAppearance()
-        end
+        end,
+        "px"
     )
 
     RegisterSubcategory(panel, "layoutCategoryID")
@@ -264,27 +387,55 @@ local function CreateChannelLabelsPanel()
     local panel = CreateFrame("Frame")
     panel.name = "Channel Labels"
     NS.channelPanel = panel
+    local content = CreateScrollableOptionsPanel(panel, 700)
 
-    CreatePageHeader(panel, "Channel Labels", "Choose how long channel names are displayed in the chat window.")
+    CreateOptionsHeader(content, "Channel Labels", "Choose how long channel names are displayed in the chat window.")
 
-    CreateSection(panel, "Built-in channels", -88)
-    CreateCheckbox(panel, "Shorten built-in chat channel labels", -124,
-        function() return NS.db.shortenChannels end,
+    local builtIn = CreateOptionsCard(
+        content,
+        "BUILT-IN CHANNELS",
+        "Use compact labels for standard chat channels.",
+        88,
+        112
+    )
+
+    local builtInCheckbox = CreateOptionsCheckbox(
+        builtIn,
+        "Shorten built-in chat channel labels",
+        NS.db.shortenChannels,
         function(value)
             NS.db.shortenChannels = value
             NS.ApplyChannelNames()
         end
     )
+    builtInCheckbox:SetPoint("TOPLEFT", builtIn, "TOPLEFT", 18, -68)
 
-    CreateSection(panel, "World channels", -180)
-    CreateCheckbox(panel, "Shorten world channel labels", -216,
-        function() return NS.db.shortenWorldChannels end,
+    local world = CreateOptionsCard(
+        content,
+        "WORLD CHANNELS",
+        "Shorten zone-based channels while preserving the zone or city name.",
+        222,
+        112
+    )
+
+    local worldCheckbox = CreateOptionsCheckbox(
+        world,
+        "Shorten world channel labels",
+        NS.db.shortenWorldChannels,
         function(value)
             NS.db.shortenWorldChannels = value
         end
     )
+    worldCheckbox:SetPoint("TOPLEFT", world, "TOPLEFT", 18, -68)
 
-    CreateSection(panel, "World-channel abbreviations", -272)
+    local abbreviations = CreateOptionsCard(
+        content,
+        "WORLD-CHANNEL ABBREVIATIONS",
+        "Choose the short label used for each world channel.",
+        356,
+        312
+    )
+
     local worldChannelOptions = {
         {
             key = "General",
@@ -333,15 +484,19 @@ local function CreateChannelLabelsPanel()
         },
     }
 
-    local worldY = -310
+    local y = -68
     for _, option in ipairs(worldChannelOptions) do
         local key = option.key
-        CreateDropdown(panel, option.label, worldY, option.choices,
+        CreateDropdown(
+            abbreviations,
+            option.label,
+            y,
+            option.choices,
             function() return NS.db.worldChannelNames[key] end,
             function(value) NS.db.worldChannelNames[key] = value end,
-            120
+            170
         )
-        worldY = worldY - 38
+        y = y - 46
     end
 
     RegisterSubcategory(panel, "channelCategoryID")
@@ -351,54 +506,96 @@ local function CreateMentionsPanel()
     local panel = CreateFrame("Frame")
     panel.name = "Mentions"
     NS.mentionPanel = panel
+    local content = CreateScrollableOptionsPanel(panel, 820)
 
-    -- The complete settings page lives inside a scroll child so the sound
-    -- selector, output channel, and preview remain accessible on short windows.
-    local content = CreateScrollableContent(panel, 700)
+    CreateOptionsHeader(
+        content,
+        "Mentions",
+        "Choose how @mentions are suggested, which channels are monitored, and how alerts are delivered."
+    )
 
-    CreatePageHeader(content, "Mentions", "Choose how @mentions are suggested and when matching messages trigger an alert.")
+    local behavior = CreateOptionsCard(
+        content,
+        "MENTION BEHAVIOR",
+        "Configure autocomplete and the conditions that trigger a notification.",
+        88,
+        220
+    )
 
-    CreateSection(content, "Autocomplete", -88)
-    CreateCheckbox(content, "Enable @mention autocomplete", -124,
-        function() return NS.db.mentionAutocomplete end,
+    local autocomplete = CreateOptionsCheckbox(
+        behavior,
+        "Enable @mention autocomplete",
+        NS.db.mentionAutocomplete,
         function(value)
             NS.db.mentionAutocomplete = value
-            if NS.ApplyMentionAutocomplete then NS.ApplyMentionAutocomplete() end
+            if NS.ApplyMentionAutocomplete then
+                NS.ApplyMentionAutocomplete()
+            end
         end
     )
+    autocomplete:SetPoint("TOPLEFT", behavior, "TOPLEFT", 18, -68)
 
-    CreateSection(content, "Alert behavior", -176)
-    CreateCheckbox(content, "Enable @character-name alerts", -212,
-        function() return NS.db.mentionAlerts.enabled end,
+    local alerts = CreateOptionsCheckbox(
+        behavior,
+        "Enable character-name alerts",
+        NS.db.mentionAlerts.enabled,
         function(value) NS.db.mentionAlerts.enabled = value end
     )
-    CreateCheckbox(content, "Play a sound when I am mentioned", -240,
-        function() return NS.db.mentionAlerts.sound end,
+    alerts:SetPoint("TOPLEFT", behavior, "TOPLEFT", 18, -106)
+
+    local sound = CreateOptionsCheckbox(
+        behavior,
+        "Play a sound when I am mentioned",
+        NS.db.mentionAlerts.sound,
         function(value) NS.db.mentionAlerts.sound = value end
     )
-    CreateCheckbox(content, "Flash chat tabs that receive the mentioning message", -268,
-        function() return NS.db.mentionAlerts.flashTabs end,
+    sound:SetPoint("TOPLEFT", behavior, "TOPLEFT", 18, -144)
+
+    local flash = CreateOptionsCheckbox(
+        behavior,
+        "Flash chat tabs that receive the mentioning message",
+        NS.db.mentionAlerts.flashTabs,
         function(value) NS.db.mentionAlerts.flashTabs = value end
     )
-    CreateCheckbox(content, "Also alert when my character name appears without @", -296,
-        function() return NS.db.mentionAlerts.alertOnBareName end,
+    flash:SetPoint("TOPLEFT", behavior, "TOPLEFT", 18, -182)
+
+    local bareName = CreateOptionsCheckbox(
+        behavior,
+        "Also alert when my character name appears without @",
+        NS.db.mentionAlerts.alertOnBareName,
         function(value) NS.db.mentionAlerts.alertOnBareName = value end
     )
+    bareName:SetPoint("TOPLEFT", behavior, "TOP", 12, -182)
 
-    CreateSection(content, "Channels monitored for mentions", -344)
+    local channels = CreateOptionsCard(
+        content,
+        "MONITORED CHANNELS",
+        "Select the chat channels that should trigger mention alerts.",
+        332,
+        176
+    )
+
     local channelOptions = {
         { key = "PARTY", label = "Party" },
         { key = "INSTANCE", label = "Instance" },
         { key = "RAID", label = "Raid" },
         { key = "GUILD", label = "Guild and Officer" },
     }
-    local y = -380
-    for _, option in ipairs(channelOptions) do
-        CreateCheckbox(content, option.label, y,
-            function() return NS.db.mentionAlerts.alertChannels[option.key] end,
+
+    for index, option in ipairs(channelOptions) do
+        local isRightColumn = index % 2 == 0
+        local row = math.floor((index - 1) / 2)
+        local checkbox = CreateOptionsCheckbox(
+            channels,
+            option.label,
+            NS.db.mentionAlerts.alertChannels[option.key],
             function(value) NS.db.mentionAlerts.alertChannels[option.key] = value end
         )
-        y = y - 28
+        if isRightColumn then
+            checkbox:SetPoint("TOPLEFT", channels, "TOP", 12, -70 - (row * 46))
+        else
+            checkbox:SetPoint("TOPLEFT", channels, "TOPLEFT", 18, -70 - (row * 46))
+        end
     end
 
     local soundChoices = {
@@ -424,11 +621,23 @@ local function CreateMentionsPanel()
         { label = "Boss emote warning", value = SOUNDKIT and SOUNDKIT.RAID_BOSS_EMOTE_WARNING or 12197 },
         { label = "Alarm clock warning", value = SOUNDKIT and SOUNDKIT.ALARM_CLOCK_WARNING_2 or 12867 },
     }
-    CreateSection(content, "Alert sound", -510)
-    CreateDropdown(content, "Mention sound:", -546, soundChoices,
+
+    local audio = CreateOptionsCard(
+        content,
+        "ALERT AUDIO",
+        "Choose the mention sound, output channel, and preview the selected sound.",
+        532,
+        236
+    )
+
+    CreateDropdown(
+        audio,
+        "Mention sound:",
+        -72,
+        soundChoices,
         function() return NS.db.mentionAlerts.soundKit or 3081 end,
         function(value) NS.db.mentionAlerts.soundKit = value end,
-        185
+        190
     )
 
     local soundChannelChoices = {
@@ -438,22 +647,24 @@ local function CreateMentionsPanel()
         { label = "Ambience", value = "Ambience" },
         { label = "Dialog", value = "Dialog" },
     }
-    CreateDropdown(content, "Output channel:", -594, soundChannelChoices,
+
+    CreateDropdown(
+        audio,
+        "Output channel:",
+        -126,
+        soundChannelChoices,
         function() return NS.db.mentionAlerts.soundChannel or "Master" end,
         function(value) NS.db.mentionAlerts.soundChannel = value end,
-        185
+        190
     )
 
-    local previewButton = CreateFrame("Button", nil, content, "UIPanelButtonTemplate")
-    previewButton:SetSize(120, 24)
-    previewButton:SetPoint("TOPLEFT", content, "TOPLEFT", 18, -642)
-    previewButton:SetText("Preview sound")
-    previewButton:SetScript("OnClick", function()
-        local alerts = NS.db.mentionAlerts
+    local previewButton = CreateOptionsButton(audio, "Preview sound", 125, function()
+        local alertsDB = NS.db.mentionAlerts
         if PlaySound then
-            PlaySound(alerts.soundKit or 3081, alerts.soundChannel or "Master")
+            PlaySound(alertsDB.soundKit or 3081, alertsDB.soundChannel or "Master")
         end
     end)
+    previewButton:SetPoint("TOPLEFT", audio, "TOPLEFT", 18, -184)
 
     RegisterSubcategory(panel, "mentionCategoryID")
 end
