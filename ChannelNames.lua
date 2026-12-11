@@ -313,15 +313,40 @@ function NS.RefreshEditBoxHeaders()
 end
 
 local function Filter(_, event, message, sender, language, channelName, ...)
-    if event ~= "CHAT_MSG_CHANNEL" or not NS.db or not NS.db.shortenWorldChannels then
+    if event ~= "CHAT_MSG_CHANNEL" or not NS.db then
         return false
     end
 
-    local shortenedChannelName = ShortenWorldChannelName(channelName)
-    if shortenedChannelName ~= channelName then
-        -- CHAT_MSG_CHANNEL arg4 is the displayed channel name (for example
-        -- "1. General - Orgrimmar"); arg1 is only the message body.
-        return false, message, sender, language, shortenedChannelName, ...
+    local shortenWorldChannels = NS.db.shortenWorldChannels == true
+    local showNumberPrefix = NS.db.worldChannelShowNumberPrefix == true
+    if not shortenWorldChannels and not showNumberPrefix then
+        return false
+    end
+    if type(channelName) ~= "string" then
+        return false
+    end
+
+    -- CHAT_MSG_CHANNEL arg4 includes the joined channel index for normal
+    -- world channels, for example "1. General - Orgrimmar".
+    local channelNumber, unindexedChannelName = channelName:match("^%s*(%d+)%.%s*(.+)$")
+    local displayChannelName
+
+    if showNumberPrefix and channelNumber then
+        -- Remove the native "N. " prefix before shortening so the new
+        -- bracketed prefix replaces it instead of appearing twice.
+        displayChannelName = unindexedChannelName
+        if shortenWorldChannels then
+            displayChannelName = ShortenWorldChannelName(displayChannelName)
+        end
+        displayChannelName = "[" .. channelNumber .. "]: " .. displayChannelName
+    elseif shortenWorldChannels then
+        displayChannelName = ShortenWorldChannelName(channelName)
+    else
+        return false
+    end
+
+    if displayChannelName ~= channelName then
+        return false, message, sender, language, displayChannelName, ...
     end
 
     return false

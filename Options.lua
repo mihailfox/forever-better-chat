@@ -444,7 +444,7 @@ local function CreateChannelLabelsPanel()
     local panel = CreateFrame("Frame")
     panel.name = "Channel Labels"
     NS.channelPanel = panel
-    local content = CreateScrollableOptionsPanel(panel, 920)
+    local content = CreateScrollableOptionsPanel(panel, 960)
 
     CreateOptionsHeader(content, "Channel Labels", "Choose how long channel names are displayed in the chat window.")
 
@@ -470,9 +470,9 @@ local function CreateChannelLabelsPanel()
     local world = CreateOptionsCard(
         content,
         "WORLD CHANNELS",
-        "Shorten zone-based labels or use a bracketed channel number in the edit-box header.",
+        "Shorten world-channel labels and optionally prefix incoming messages with [number]:.",
         222,
-        150
+        188
     )
 
     local worldCheckbox = CreateOptionsCheckbox(
@@ -497,11 +497,21 @@ local function CreateChannelLabelsPanel()
     )
     numberOnlyCheckbox:SetPoint("TOPLEFT", world, "TOPLEFT", 18, -106)
 
+    local messageNumberPrefixCheckbox = CreateOptionsCheckbox(
+        world,
+        "Prefix world-channel message labels with [number]:",
+        NS.db.worldChannelShowNumberPrefix,
+        function(value)
+            NS.db.worldChannelShowNumberPrefix = value
+        end
+    )
+    messageNumberPrefixCheckbox:SetPoint("TOPLEFT", world, "TOPLEFT", 18, -144)
+
     local abbreviations = CreateOptionsCard(
         content,
         "WORLD-CHANNEL ABBREVIATIONS",
         "Choose the short label used for each world channel.",
-        394,
+        432,
         312
     )
 
@@ -572,7 +582,7 @@ local function CreateChannelLabelsPanel()
         content,
         "TRADE CHANNEL FORMATTING",
         "Example: Trade (Services) - English 44 → TrS-EN44. Toggle each suffix below.",
-        730,
+        768,
         150
     )
 
