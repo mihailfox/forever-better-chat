@@ -16,13 +16,34 @@ local formatByShortName = {
     WHISPER_INFORM = "CHAT_WHISPER_INFORM_GET",
 }
 
+local sendFormatByShortName = {
+    GUILD = "CHAT_GUILD_SEND",
+    OFFICER = "CHAT_OFFICER_SEND",
+    PARTY = "CHAT_PARTY_SEND",
+    PARTY_LEADER = "CHAT_PARTY_LEADER_SEND",
+    INSTANCE_CHAT = "CHAT_INSTANCE_CHAT_SEND",
+    INSTANCE_CHAT_LEADER = "CHAT_INSTANCE_CHAT_LEADER_SEND",
+    RAID = "CHAT_RAID_SEND",
+    RAID_LEADER = "CHAT_RAID_LEADER_SEND",
+    RAID_WARNING = "CHAT_RAID_WARNING_SEND",
+}
+
 local originalFormatStrings = {}
+local originalSendFormatStrings = {}
 
 local function ReplaceFormatLabel(format, short)
     local updated, count = format:gsub("(%[)[^%]]*(%])", function(open, close)
         return open .. short .. close
     end, 1)
     return updated, count
+end
+
+local function ReplaceSendLabel(format, short)
+    local colon = format:find(":", 1, true)
+    if not colon then return format end
+
+    local leadingWhitespace = format:match("^(%s*)") or ""
+    return leadingWhitespace .. short .. format:sub(colon)
 end
 
 function NS.ApplyChannelNames()
@@ -41,6 +62,29 @@ function NS.ApplyChannelNames()
             end
             _G[globalName] = updated
         end
+    end
+
+    -- ChatEdit_UpdateHeader uses *_SEND strings, not the *_GET strings used
+    -- for incoming chat messages. Keep the focused edit-box prefixes in sync.
+    for shortNameKey, globalName in pairs(sendFormatByShortName) do
+        local current = _G[globalName]
+        if not originalSendFormatStrings[globalName] and type(current) == "string" then
+            originalSendFormatStrings[globalName] = current
+        end
+
+        local original = originalSendFormatStrings[globalName]
+        if original then
+            local updated = original
+            local short = NS.db.shortenChannels and NS.db.shortNames[shortNameKey]
+            if short and short ~= "" then
+                updated = ReplaceSendLabel(original, short)
+            end
+            _G[globalName] = updated
+        end
+    end
+
+    if ACTIVE_CHAT_EDIT_BOX and type(ChatEdit_UpdateHeader) == "function" then
+        ChatEdit_UpdateHeader(ACTIVE_CHAT_EDIT_BOX)
     end
 end
 
@@ -77,6 +121,36 @@ local function ShortenWorldChannelName(channelName)
     return channelIndex .. short .. (location and ("-" .. location) or "")
 end
 
+local function UpdateWorldChannelEditBoxHeader(editBox)
+    if not editBox or not NS.db or not NS.db.shortenWorldChannels
+        or not GetChannelName or not editBox.GetAttribute
+        or editBox:GetAttribute("chatType") ~= "CHANNEL" then
+        return
+    end
+
+    local channel, channelName, instanceID = GetChannelName(editBox:GetAttribute("channelTarget"))
+    if not channel or not channelName then return end
+
+    local shortenedName = ShortenWorldChannelName(channelName)
+    if shortenedName == channelName then return end
+
+    if instanceID and instanceID > 0 then
+        shortenedName = shortenedName .. " " .. instanceID
+    end
+
+    local header = editBox.header
+    if not header and editBox.GetName then
+        local name = editBox:GetName()
+        if name then header = _G[name .. "Header"] end
+    end
+    if header and header.SetFormattedText and type(CHAT_CHANNEL_SEND) == "string" then
+        header:SetFormattedText(CHAT_CHANNEL_SEND, channel, shortenedName)
+        if NS.RefreshEditBoxHeaderLayout then
+            NS.RefreshEditBoxHeaderLayout(editBox)
+        end
+    end
+end
+
 local function Filter(_, event, message, sender, language, channelName, ...)
     if event ~= "CHAT_MSG_CHANNEL" or not NS.db or not NS.db.shortenWorldChannels then
         return false
@@ -93,6 +167,10 @@ local function Filter(_, event, message, sender, language, channelName, ...)
 end
 
 function NS.InitChannelNames()
+    if hooksecurefunc and type(ChatEdit_UpdateHeader) == "function" then
+        hooksecurefunc("ChatEdit_UpdateHeader", UpdateWorldChannelEditBoxHeader)
+    end
+
     NS.ApplyChannelNames()
 
     if not ChatFrame_AddMessageEventFilter then

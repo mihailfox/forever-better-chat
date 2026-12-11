@@ -38,24 +38,83 @@ local function GetEditBoxHeight()
     return math.max(32, math.min(60, tonumber(NS.db.editBoxHeight) or 32))
 end
 
+local function GetEditBoxRegion(editBox, field, suffix)
+    local region = editBox[field]
+    if not region and suffix and editBox.GetName then
+        local name = editBox:GetName()
+        if name then
+            region = _G[name .. suffix]
+        end
+    end
+    return region
+end
+
+local function RefreshEditBoxHeaderLayout(editBox)
+    if not editBox or not editBox.SetTextInsets then return end
+
+    local header = GetEditBoxRegion(editBox, "header", "Header")
+    if not header or (header.IsShown and not header:IsShown()) then return end
+
+    local editBoxWidth = editBox.GetWidth and editBox:GetWidth() or 0
+    if not editBoxWidth or editBoxWidth <= 0 then return end
+
+    local headerWidth = header.GetStringWidth and header:GetStringWidth() or 0
+    if not headerWidth or headerWidth <= 0 then
+        headerWidth = header.GetWidth and header:GetWidth() or 0
+    end
+
+    local headerSuffix = GetEditBoxRegion(editBox, "headerSuffix", "HeaderSuffix")
+    local effectiveHeaderWidth = headerWidth
+    if headerWidth > editBoxWidth / 2 then
+        header:SetWidth(editBoxWidth / 2)
+        effectiveHeaderWidth = editBoxWidth / 2
+        if headerSuffix then headerSuffix:Show() end
+    else
+        header:SetWidth(0)
+        if headerSuffix then headerSuffix:Hide() end
+    end
+
+    if headerSuffix and headerSuffix.IsShown and headerSuffix:IsShown() then
+        effectiveHeaderWidth = effectiveHeaderWidth + (headerSuffix.GetWidth and headerSuffix:GetWidth() or 0)
+    end
+
+    editBox:SetTextInsets(15 + effectiveHeaderWidth, 13, 0, 0)
+end
+
+NS.RefreshEditBoxHeaderLayout = RefreshEditBoxHeaderLayout
+
 local function ApplyEditBoxAppearance(editBox)
     local height = GetEditBoxHeight()
     local fontSize = math.max(14, math.min(44, tonumber(NS.db.editBoxFontSize) or 14))
 
-    -- SetHeight alone is not sufficient on this client: the stock edit box
-    -- keeps its template anchors. Apply explicit opposing anchors below so
-    -- the frame's actual rectangle has the selected height.
     if editBox.SetHeight then
         editBox:SetHeight(height)
     end
     ResizeEditBoxRegions(editBox, height)
 
+    local fontFile, _, fontFlags
     if editBox.GetFont and editBox.SetFont then
-        local fontFile, _, fontFlags = editBox:GetFont()
+        fontFile, _, fontFlags = editBox:GetFont()
         if fontFile then
             editBox:SetFont(fontFile, fontSize, fontFlags)
         end
     end
+
+    -- The channel header is a separate FontString from the text-entry area.
+    -- Match its font size so the prefix does not remain at the stock size.
+    local function ApplyFontSize(region)
+        if region and region.GetFont and region.SetFont then
+            local regionFont, _, regionFlags = region:GetFont()
+            region:SetFont(fontFile or regionFont, fontSize, fontFlags or regionFlags)
+        end
+    end
+
+    local header = GetEditBoxRegion(editBox, "header", "Header")
+    local headerSuffix = GetEditBoxRegion(editBox, "headerSuffix", "HeaderSuffix")
+    ApplyFontSize(header)
+    ApplyFontSize(headerSuffix)
+
+    RefreshEditBoxHeaderLayout(editBox)
 end
 
 local function ApplyEditBoxPosition(chatFrame)
@@ -101,11 +160,12 @@ local function ApplyEditBoxPosition(chatFrame)
         editBox:SetPoint("BOTTOMLEFT", chatFrame, "TOPLEFT", 0, bottomOffset)
         editBox:SetPoint("TOPRIGHT", chatFrame, "TOPRIGHT", 0, bottomOffset + height)
     else
-        -- WoW Forever's stock anchor is below the chat frame. Recreate it
-        -- using opposite corners so the configured height remains effective.
+        -- Keep the top edge fixed below the chat frame. Let SetHeight grow
+        -- the edit box downward rather than pulling its top edge into chat.
         local rightAnchor = chatFrame.ScrollBar or chatFrame
         editBox:SetPoint("TOPLEFT", chatFrame, "BOTTOMLEFT", -5, -2)
-        editBox:SetPoint("BOTTOMRIGHT", rightAnchor, "BOTTOMRIGHT", 8, -2 - height)
+        editBox:SetPoint("TOPRIGHT", rightAnchor, "BOTTOMRIGHT", 8, -2)
+        editBox:SetHeight(height)
     end
 
     ApplyEditBoxAppearance(editBox)
@@ -131,7 +191,40 @@ function NS.ApplyEditBoxPosition()
     NS.ApplyEditBoxAppearance()
 end
 
+local editBoxHooksInstalled = false
+
+local function InstallEditBoxHooks()
+    if editBoxHooksInstalled or not hooksecurefunc then return end
+
+    if type(ChatEdit_UpdateHeader) == "function" then
+        hooksecurefunc("ChatEdit_UpdateHeader", function(editBox)
+            if not editBox then return end
+            local chatFrame = editBox.chatFrame or (editBox.GetParent and editBox:GetParent())
+            if chatFrame then
+                ApplyEditBoxPosition(chatFrame)
+            else
+                ApplyEditBoxAppearance(editBox)
+            end
+        end)
+    end
+
+    if type(ChatEdit_ActivateChat) == "function" then
+        hooksecurefunc("ChatEdit_ActivateChat", function(editBox)
+            if not editBox then return end
+            local chatFrame = editBox.chatFrame or (editBox.GetParent and editBox:GetParent())
+            if chatFrame then
+                ApplyEditBoxPosition(chatFrame)
+            else
+                ApplyEditBoxAppearance(editBox)
+            end
+        end)
+    end
+
+    editBoxHooksInstalled = true
+end
+
 function NS.InitChatLayout()
+    InstallEditBoxHooks()
     NS.ApplyEditBoxPosition()
     local watcher = CreateFrame("Frame")
     watcher:RegisterEvent("UPDATE_CHAT_WINDOWS")

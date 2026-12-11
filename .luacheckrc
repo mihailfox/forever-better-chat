@@ -8,8 +8,13 @@ globals = {
 }
 
 read_globals = {
+    "ACTIVE_CHAT_EDIT_BOX",
+    "CHAT_CHANNEL_SEND",
+    "ChatEdit_ActivateChat",
+    "ChatEdit_UpdateHeader",
     "ChatFrame_AddMessageEventFilter",
     "ChatTypeGroup",
+    "GetChannelName",
     "C_AutoComplete",
     "CreateFrame",
     "Enum",
