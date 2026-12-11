@@ -1,12 +1,5 @@
 local _, NS = ...
 
-local mentionEvents = {
-    "CHAT_MSG_PARTY", "CHAT_MSG_PARTY_LEADER",
-    "CHAT_MSG_INSTANCE_CHAT", "CHAT_MSG_INSTANCE_CHAT_LEADER",
-    "CHAT_MSG_RAID", "CHAT_MSG_RAID_LEADER", "CHAT_MSG_RAID_WARNING",
-    "CHAT_MSG_GUILD", "CHAT_MSG_OFFICER",
-}
-
 local function EscapePattern(value)
     return (value:gsub("([%(%)%.%%%+%-%*%?%[%]%^%$])", "%%%1"))
 end
@@ -41,14 +34,12 @@ local function ContainsToken(message, token)
     end
 end
 
-local function ContainsMention(message, playerName)
+local function ContainsPlayerName(message, playerName, allowBareName)
     if not playerName or playerName == "" then return false end
-    return ContainsToken(message, "@" .. playerName)
-end
 
-local function ContainsBareName(message, playerName)
-    if not playerName or playerName == "" then return false end
-    return ContainsToken(message, playerName)
+    -- Searching for the bare name also matches @Name. Otherwise require @.
+    local token = allowBareName and playerName or ("@" .. playerName)
+    return ContainsToken(message, token)
 end
 
 local function PlayMentionSound()
@@ -90,13 +81,9 @@ end
 
 local function HandleChatEvent(_, event, message)
     if not NS.db or not NS.db.mentionAlerts.enabled or not NS.IsMentionChannel(event) then return end
-    if type(issecretvalue) == "function" and issecretvalue(message) then
-        return
-    end
     local playerName = NS.GetPlayerName()
     local alerts = NS.db.mentionAlerts
-    local mentioned = ContainsMention(message, playerName)
-        or (alerts.alertOnBareName and ContainsBareName(message, playerName))
+    local mentioned = ContainsPlayerName(message, playerName, alerts.alertOnBareName)
 
     if mentioned then
         PlayMentionSound()
@@ -221,20 +208,8 @@ local function InstallMentionAutocomplete(editBox)
     end)
 end
 
-local function ForEachEditBox(callback)
-    for index = 1, (NUM_CHAT_WINDOWS or 10) do
-        local frame = _G["ChatFrame" .. index]
-        if frame and frame.editBox then callback(frame.editBox) end
-    end
-    if FCF_IterateActiveChatWindows then
-        FCF_IterateActiveChatWindows(function(frame)
-            if frame and frame.editBox then callback(frame.editBox) end
-        end)
-    end
-end
-
 function NS.ApplyMentionAutocomplete()
-    ForEachEditBox(function(editBox)
+    NS.ForEachEditBox(function(editBox)
         if NS.db and NS.db.mentionAutocomplete then
             UpdateMentionAutocomplete(editBox)
         else
@@ -244,12 +219,14 @@ function NS.ApplyMentionAutocomplete()
 end
 
 local function InstallAllEditBoxes()
-    ForEachEditBox(InstallMentionAutocomplete)
+    NS.ForEachEditBox(InstallMentionAutocomplete)
 end
 
 function NS.InitMentions()
     local eventFrame = CreateFrame("Frame")
-    for _, event in ipairs(mentionEvents) do eventFrame:RegisterEvent(event) end
+    for event in pairs(NS.EVENT_TO_CHANNEL) do
+        eventFrame:RegisterEvent(event)
+    end
     eventFrame:SetScript("OnEvent", HandleChatEvent)
 
     local installer = CreateFrame("Frame")

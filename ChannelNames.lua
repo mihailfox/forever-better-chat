@@ -224,12 +224,6 @@ local function GetEditBoxHeader(editBox)
     return header
 end
 
-local function RefreshEditBoxHeaderLayout(editBox)
-    if NS.RefreshEditBoxHeaderLayout then
-        NS.RefreshEditBoxHeaderLayout(editBox)
-    end
-end
-
 local function UpdateWorldChannelEditBoxHeader(editBox)
     if not editBox or not NS.db or not GetChannelName then
         return
@@ -263,6 +257,7 @@ local function UpdateWorldChannelEditBoxHeader(editBox)
         return
     end
     if not channel or not channelName or isCommunitiesChannel then return end
+    if not IsConfiguredWorldChannelName(channelName) then return end
 
     local shortenedName
     if showChannelNumber then
@@ -270,8 +265,9 @@ local function UpdateWorldChannelEditBoxHeader(editBox)
         -- separate header suffix is hidden for short channel labels.
         shortenedName = "[" .. tostring(channel) .. "]: "
     else
+        -- Keep the bracket format even when a configured abbreviation matches
+        -- the original channel name exactly.
         shortenedName = ShortenWorldChannelName(channelName)
-        if shortenedName == channelName then return end
 
         if instanceID and instanceID > 0 then
             shortenedName = shortenedName .. " " .. instanceID
@@ -290,42 +286,14 @@ local function UpdateWorldChannelEditBoxHeader(editBox)
             header:SetFormattedText(CHAT_CHANNEL_SEND, channel, shortenedName)
         end
 
-        RefreshEditBoxHeaderLayout(editBox)
     end
 end
 
-local function HookWorldChannelHeader(editBox)
-    if not editBox or editBox.fbcWorldChannelHeaderHooked or not hooksecurefunc then return end
-
-    if type(editBox.UpdateHeader) == "function" then
-        -- Forever/Mainline updates channel labels through the per-instance mixin method.
-        hooksecurefunc(editBox, "UpdateHeader", UpdateWorldChannelEditBoxHeader)
-        editBox.fbcWorldChannelHeaderHooked = true
-    end
-end
-
-local function InstallWorldChannelHeaderHooks()
-    for index = 1, (NUM_CHAT_WINDOWS or 10) do
-        local frame = _G["ChatFrame" .. index]
-        if frame and frame.editBox then
-            HookWorldChannelHeader(frame.editBox)
-        end
-    end
-
-    if FCF_IterateActiveChatWindows then
-        FCF_IterateActiveChatWindows(function(frame)
-            if frame and frame.editBox then
-                HookWorldChannelHeader(frame.editBox)
-            end
-        end)
-    end
-end
+-- Channel labels are finalized before ChatLayout measures the header text.
+NS.RegisterEditBoxHeaderUpdater("ChannelNames", 10, UpdateWorldChannelEditBoxHeader)
 
 function NS.RefreshEditBoxHeaders()
-    local function Refresh(editBox)
-        if not editBox then return end
-
-        HookWorldChannelHeader(editBox)
+    NS.ForEachEditBox(function(editBox)
         if type(editBox.UpdateHeader) == "function" then
             editBox:UpdateHeader()
         elseif type(ChatEdit_UpdateHeader) == "function" then
@@ -333,22 +301,7 @@ function NS.RefreshEditBoxHeaders()
         else
             UpdateWorldChannelEditBoxHeader(editBox)
         end
-    end
-
-    for index = 1, (NUM_CHAT_WINDOWS or 10) do
-        local frame = _G["ChatFrame" .. index]
-        if frame and frame.editBox then
-            Refresh(frame.editBox)
-        end
-    end
-
-    if FCF_IterateActiveChatWindows then
-        FCF_IterateActiveChatWindows(function(frame)
-            if frame and frame.editBox then
-                Refresh(frame.editBox)
-            end
-        end)
-    end
+    end)
 end
 
 local function FormatWorldChannelMessageText(messageText)
@@ -409,25 +362,10 @@ local function HookWorldChannelMessageFormatting(chatFrame)
 end
 
 local function InstallWorldChannelMessageFormattingHooks()
-    for index = 1, (NUM_CHAT_WINDOWS or 10) do
-        HookWorldChannelMessageFormatting(_G["ChatFrame" .. index])
-    end
-
-    if FCF_IterateActiveChatWindows then
-        FCF_IterateActiveChatWindows(function(frame)
-            HookWorldChannelMessageFormatting(frame)
-        end)
-    end
+    NS.ForEachChatFrame(HookWorldChannelMessageFormatting)
 end
 
 function NS.InitChannelNames()
-    InstallWorldChannelHeaderHooks()
-
-    -- Legacy fallback: clients with the old global header updater.
-    if hooksecurefunc and type(ChatEdit_UpdateHeader) == "function" then
-        hooksecurefunc("ChatEdit_UpdateHeader", UpdateWorldChannelEditBoxHeader)
-    end
-
     NS.ApplyChannelNames()
     InstallWorldChannelMessageFormattingHooks()
 
@@ -435,7 +373,7 @@ function NS.InitChannelNames()
     watcher:RegisterEvent("PLAYER_ENTERING_WORLD")
     watcher:RegisterEvent("UPDATE_CHAT_WINDOWS")
     watcher:SetScript("OnEvent", function()
-        InstallWorldChannelHeaderHooks()
+        NS.RefreshEditBoxHeaders()
         InstallWorldChannelMessageFormattingHooks()
         NS.ApplyChannelNames()
     end)
