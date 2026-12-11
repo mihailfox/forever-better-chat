@@ -257,7 +257,7 @@ local function UpdateWorldChannelEditBoxHeader(editBox)
         return
     end
     if not channel or not channelName or isCommunitiesChannel then return end
-    if not IsConfiguredWorldChannelName(channelName) then return end
+    if not showChannelNumber and not IsConfiguredWorldChannelName(channelName) then return end
 
     local shortenedName
     if showChannelNumber then
@@ -373,8 +373,9 @@ function NS.InitChannelNames()
     watcher:RegisterEvent("PLAYER_ENTERING_WORLD")
     watcher:RegisterEvent("UPDATE_CHAT_WINDOWS")
     watcher:SetScript("OnEvent", function()
-        NS.RefreshEditBoxHeaders()
         InstallWorldChannelMessageFormattingHooks()
+        -- ApplyChannelNames refreshes edit-box headers after updating Blizzard's
+        -- channel format strings, so no separate refresh is needed here.
         NS.ApplyChannelNames()
     end)
 end
