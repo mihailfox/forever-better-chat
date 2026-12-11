@@ -615,6 +615,9 @@ local function CreateChannelLabelsPanel()
 end
 
 local function CreateChatNotificationsPanel()
+    local function GetChatFrameName(chatFrame)
+        return chatFrame and chatFrame.GetName and chatFrame:GetName()
+    end
     local panel = CreateFrame("Frame")
     panel.name = "Chat Notifications"
     NS.chatNotificationsPanel = panel
@@ -636,7 +639,7 @@ local function CreateChatNotificationsPanel()
 
     local rows = {}
     local function CreateChatWindowRow(chatFrame)
-        local frameName = GetFrameName(chatFrame)
+        local frameName = GetChatFrameName(chatFrame)
         local row = rows[frameName]
         if row then return row end
 
@@ -667,7 +670,7 @@ local function CreateChatNotificationsPanel()
 
     local function GetChatWindowLabel(chatFrame, index)
         local windowName
-        local frameName = GetFrameName(chatFrame)
+        local frameName = GetChatFrameName(chatFrame)
         local windowID = chatFrame.GetID and chatFrame:GetID()
         if not windowID then
             windowID = tonumber((frameName or ""):match("^ChatFrame(%d+)$"))
@@ -699,7 +702,7 @@ local function CreateChatNotificationsPanel()
         local visibleRows = {}
 
         NS.ForEachChatFrame(function(chatFrame)
-            local frameName = GetFrameName(chatFrame)
+            local frameName = GetChatFrameName(chatFrame)
             if frameName then
                 order = order + 1
                 local row = CreateChatWindowRow(chatFrame)

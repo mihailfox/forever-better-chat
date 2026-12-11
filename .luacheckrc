@@ -19,6 +19,7 @@ read_globals = {
     "CreateFrame",
     "Enum",
     "FCF_FlashTab",
+    "FCF_GetChatWindowInfo",
     "FCF_IterateActiveChatWindows",
     "hooksecurefunc",
     "issecretvalue",
