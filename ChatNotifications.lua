@@ -32,17 +32,15 @@ function NS.GetChatTabNotificationSettings(chatFrame)
     if settings.flash == nil then settings.flash = false end
     if settings.sound == nil then settings.sound = false end
 
-    settings.flash = settings.flash == true
-    settings.sound = settings.sound == true
+    settings.flash = settings.flash == true or settings.flash == 1
+    settings.sound = settings.sound == true or settings.sound == 1
 
     return settings
 end
 
 local function ChatFrameReceivesChannel(chatFrame, args)
-    if not NS.ChatFrameReceivesEvent(chatFrame, "CHAT_MSG_CHANNEL", "CHANNEL") then
-        return false
-    end
-
+    -- Channel messages are routed by channelList rather than by a normal
+    -- message group. Match the destination channel directly.
     local zoneChannelID = tonumber(args[7])
     local channelName = args[9]
     local channelList = chatFrame.channelList

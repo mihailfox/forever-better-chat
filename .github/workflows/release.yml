@@ -52,7 +52,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for file in Core.lua ChatLayout.lua ChannelNames.lua Mentions.lua Options.lua; do
+          for file in Core.lua ChatNotifications.lua ChatLayout.lua ChannelNames.lua Mentions.lua Options.lua; do
             luac -p "$file"
           done
           luacheck --config .luacheckrc --no-color Core.lua ChatNotifications.lua ChatLayout.lua ChannelNames.lua Mentions.lua Options.lua
