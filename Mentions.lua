@@ -73,10 +73,11 @@ end
 
 local function FlashConfiguredTabs(event)
     if not NS.db.mentionAlerts.flashTabs then return end
-    for index = 1, (NUM_CHAT_WINDOWS or 10) do
-        local frame = _G["ChatFrame" .. index]
-        if FrameReceivesEvent(frame, event) then FlashTab(frame) end
-    end
+    NS.ForEachChatFrame(function(frame)
+        if FrameReceivesEvent(frame, event) then
+            FlashTab(frame)
+        end
+    end)
 end
 
 local function HandleChatEvent(_, event, message)
