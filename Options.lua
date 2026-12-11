@@ -2,6 +2,31 @@ local _, NS = ...
 
 local ADDON_ICON = "Interface\\Icons\\INV_Misc_Note_01"
 
+local ALERT_SOUND_CHOICES = {
+        { label = "Default alert / Tell message", value = SOUNDKIT and SOUNDKIT.TELL_MESSAGE or 3081 },
+        { label = "Raid warning", value = SOUNDKIT and SOUNDKIT.RAID_WARNING or 8959 },
+        { label = "Ready check", value = SOUNDKIT and SOUNDKIT.READY_CHECK or 8960 },
+        { label = "Main menu open", value = SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPEN or 850 },
+        { label = "Main menu close", value = SOUNDKIT and SOUNDKIT.IG_MAINMENU_CLOSE or 851 },
+        { label = "UI option enabled", value = SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON or 856 },
+        { label = "UI option disabled", value = SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_OFF or 857 },
+        { label = "Quest log open", value = SOUNDKIT and SOUNDKIT.IG_QUEST_LOG_OPEN or 844 },
+        { label = "Quest log close", value = SOUNDKIT and SOUNDKIT.IG_QUEST_LOG_CLOSE or 845 },
+        { label = "Quest completed", value = SOUNDKIT and SOUNDKIT.IG_QUEST_LIST_COMPLETE or 878 },
+        { label = "Loot window", value = SOUNDKIT and SOUNDKIT.LOOT_WINDOW_OPEN_EMPTY or 1264 },
+        { label = "Map ping", value = SOUNDKIT and SOUNDKIT.MAP_PING or 3175 },
+        { label = "Auction house open", value = SOUNDKIT and SOUNDKIT.AUCTION_WINDOW_OPEN or 5274 },
+        { label = "Auction house close", value = SOUNDKIT and SOUNDKIT.AUCTION_WINDOW_CLOSE or 5275 },
+        { label = "Tutorial popup", value = SOUNDKIT and SOUNDKIT.TUTORIAL_POPUP or 7355 },
+        { label = "Item repair", value = SOUNDKIT and SOUNDKIT.ITEM_REPAIR or 7994 },
+        { label = "Enter PvP queue", value = SOUNDKIT and SOUNDKIT.PVP_ENTER_QUEUE or 8458 },
+        { label = "Guild vault open", value = SOUNDKIT and SOUNDKIT.GUILD_VAULT_OPEN or 12188 },
+        { label = "Guild vault close", value = SOUNDKIT and SOUNDKIT.GUILD_VAULT_CLOSE or 12189 },
+        { label = "Boss emote warning", value = SOUNDKIT and SOUNDKIT.RAID_BOSS_EMOTE_WARNING or 12197 },
+        { label = "Alarm clock warning", value = SOUNDKIT and SOUNDKIT.ALARM_CLOCK_WARNING_2 or 12867 },
+    }
+
+
 -- Shared options-page styling used throughout the addon.
 local function CreateOptionsHeader(parent, titleText, subtitleText)
     local accent = parent:CreateTexture(nil, "ARTWORK")
@@ -614,6 +639,50 @@ local function CreateChannelLabelsPanel()
     RegisterSubcategory(panel, "channelCategoryID")
 end
 
+local function CreateChatTabSoundDropdown(parent, getter, setter)
+    local label = parent:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    label:SetPoint("TOPLEFT", parent, "TOPLEFT", 4, -38)
+    label:SetText("Alert sound:")
+
+    local dropdown = CreateFrame("Frame", nil, parent, "UIDropDownMenuTemplate")
+    dropdown:SetPoint("TOPLEFT", parent, "TOPLEFT", 64, -32)
+    UIDropDownMenu_SetWidth(dropdown, 180)
+    UIDropDownMenu_JustifyText(dropdown, "LEFT")
+
+    local function FindChoice(value)
+        for _, choice in ipairs(ALERT_SOUND_CHOICES) do
+            if choice.value == value then return choice end
+        end
+    end
+
+    UIDropDownMenu_Initialize(dropdown, function(_, level)
+        for _, choice in ipairs(ALERT_SOUND_CHOICES) do
+            local choiceValue = choice.value
+            local choiceLabel = choice.label
+            local info = UIDropDownMenu_CreateInfo()
+            info.text = choiceLabel
+            info.value = choiceValue
+            info.checked = getter() == choiceValue
+            info.func = function()
+                setter(choiceValue)
+                UIDropDownMenu_SetSelectedValue(dropdown, choiceValue)
+                UIDropDownMenu_SetText(dropdown, choiceLabel)
+            end
+            UIDropDownMenu_AddButton(info, level)
+        end
+    end)
+
+    local currentValue = getter()
+    local currentChoice = FindChoice(currentValue)
+    UIDropDownMenu_SetSelectedValue(dropdown, currentValue)
+    UIDropDownMenu_SetText(
+        dropdown,
+        currentChoice and currentChoice.label or tostring(currentValue or "")
+    )
+
+    return dropdown
+end
+
 local function CreateChatNotificationsPanel()
     local function GetChatFrameName(chatFrame)
         return chatFrame and chatFrame.GetName and chatFrame:GetName()
@@ -632,7 +701,7 @@ local function CreateChatNotificationsPanel()
     local card = CreateOptionsCard(
         content,
         "CHAT WINDOWS",
-        "Choose whether each tab should flash or play a sound when it receives a new message.",
+        "Choose whether each tab should flash or play its selected sound when it receives a new message.",
         88,
         480
     )
@@ -644,10 +713,10 @@ local function CreateChatNotificationsPanel()
         if row then return row end
 
         row = CreateFrame("Frame", nil, card)
-        row:SetHeight(34)
+        row:SetHeight(66)
 
         row.label = row:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-        row.label:SetPoint("LEFT", row, "LEFT", 0, 0)
+        row.label:SetPoint("LEFT", row, "LEFT", 0, 12)
         row.label:SetWidth(250)
         row.label:SetJustifyH("LEFT")
 
@@ -655,13 +724,33 @@ local function CreateChatNotificationsPanel()
             local settings = NS.GetChatTabNotificationSettings(chatFrame)
             if settings then settings.flash = value end
         end)
-        row.flash:SetPoint("LEFT", row, "LEFT", 285, 0)
+        row.flash:SetPoint("LEFT", row, "LEFT", 285, 12)
 
         row.sound = CreateOptionsCheckbox(row, "Sound", false, function(value)
             local settings = NS.GetChatTabNotificationSettings(chatFrame)
             if settings then settings.sound = value end
         end)
-        row.sound:SetPoint("LEFT", row, "LEFT", 405, 0)
+        row.sound:SetPoint("LEFT", row, "LEFT", 405, 12)
+
+        row.soundDropdown = CreateChatTabSoundDropdown(
+            row,
+            function()
+                local settings = NS.GetChatTabNotificationSettings(chatFrame)
+                return settings and settings.soundKit
+            end,
+            function(value)
+                local settings = NS.GetChatTabNotificationSettings(chatFrame)
+                if settings then settings.soundKit = value end
+            end
+        )
+
+        row.preview = CreateOptionsButton(row, "Preview", 82, function()
+            local settings = NS.GetChatTabNotificationSettings(chatFrame)
+            if settings and PlaySound then
+                PlaySound(settings.soundKit or (SOUNDKIT and SOUNDKIT.TELL_MESSAGE) or 3081, "Master")
+            end
+        end)
+        row.preview:SetPoint("LEFT", row, "LEFT", 280, -34)
 
         row:Show()
         rows[frameName] = row
@@ -708,13 +797,23 @@ local function CreateChatNotificationsPanel()
                 local row = CreateChatWindowRow(chatFrame)
                 visibleRows[frameName] = true
                 row:ClearAllPoints()
-                row:SetPoint("TOPLEFT", card, "TOPLEFT", 20, -86 - ((order - 1) * 38))
-                row:SetPoint("TOPRIGHT", card, "TOPRIGHT", -16, -86 - ((order - 1) * 38))
+                row:SetPoint("TOPLEFT", card, "TOPLEFT", 20, -86 - ((order - 1) * 70))
+                row:SetPoint("TOPRIGHT", card, "TOPRIGHT", -16, -86 - ((order - 1) * 70))
                 row.label:SetText(GetChatWindowLabel(chatFrame, order))
 
                 local settings = NS.GetChatTabNotificationSettings(chatFrame)
                 row.flash:SetChecked(settings and settings.flash or false)
                 row.sound:SetChecked(settings and settings.sound or false)
+                local soundKit = settings and settings.soundKit or (SOUNDKIT and SOUNDKIT.TELL_MESSAGE) or 3081
+                local soundChoice
+                for _, choice in ipairs(ALERT_SOUND_CHOICES) do
+                    if choice.value == soundKit then soundChoice = choice; break end
+                end
+                UIDropDownMenu_SetSelectedValue(row.soundDropdown, soundKit)
+                UIDropDownMenu_SetText(
+                    row.soundDropdown,
+                    soundChoice and soundChoice.label or "Default alert / Tell message"
+                )
                 row:Show()
             end
         end)
@@ -723,7 +822,7 @@ local function CreateChatNotificationsPanel()
             if not visibleRows[frameName] then row:Hide() end
         end
 
-        local cardHeight = 104 + (order * 38)
+        local cardHeight = 104 + (order * 70)
         card:SetHeight(cardHeight)
         content:SetHeight(math.max(620, 210 + cardHeight))
     end
@@ -835,29 +934,6 @@ local function CreateMentionsPanel()
         end
     end
 
-    local soundChoices = {
-        { label = "Default alert / Tell message", value = SOUNDKIT and SOUNDKIT.TELL_MESSAGE or 3081 },
-        { label = "Raid warning", value = SOUNDKIT and SOUNDKIT.RAID_WARNING or 8959 },
-        { label = "Ready check", value = SOUNDKIT and SOUNDKIT.READY_CHECK or 8960 },
-        { label = "Main menu open", value = SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPEN or 850 },
-        { label = "Main menu close", value = SOUNDKIT and SOUNDKIT.IG_MAINMENU_CLOSE or 851 },
-        { label = "UI option enabled", value = SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON or 856 },
-        { label = "UI option disabled", value = SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_OFF or 857 },
-        { label = "Quest log open", value = SOUNDKIT and SOUNDKIT.IG_QUEST_LOG_OPEN or 844 },
-        { label = "Quest log close", value = SOUNDKIT and SOUNDKIT.IG_QUEST_LOG_CLOSE or 845 },
-        { label = "Quest completed", value = SOUNDKIT and SOUNDKIT.IG_QUEST_LIST_COMPLETE or 878 },
-        { label = "Loot window", value = SOUNDKIT and SOUNDKIT.LOOT_WINDOW_OPEN_EMPTY or 1264 },
-        { label = "Map ping", value = SOUNDKIT and SOUNDKIT.MAP_PING or 3175 },
-        { label = "Auction house open", value = SOUNDKIT and SOUNDKIT.AUCTION_WINDOW_OPEN or 5274 },
-        { label = "Auction house close", value = SOUNDKIT and SOUNDKIT.AUCTION_WINDOW_CLOSE or 5275 },
-        { label = "Tutorial popup", value = SOUNDKIT and SOUNDKIT.TUTORIAL_POPUP or 7355 },
-        { label = "Item repair", value = SOUNDKIT and SOUNDKIT.ITEM_REPAIR or 7994 },
-        { label = "Enter PvP queue", value = SOUNDKIT and SOUNDKIT.PVP_ENTER_QUEUE or 8458 },
-        { label = "Guild vault open", value = SOUNDKIT and SOUNDKIT.GUILD_VAULT_OPEN or 12188 },
-        { label = "Guild vault close", value = SOUNDKIT and SOUNDKIT.GUILD_VAULT_CLOSE or 12189 },
-        { label = "Boss emote warning", value = SOUNDKIT and SOUNDKIT.RAID_BOSS_EMOTE_WARNING or 12197 },
-        { label = "Alarm clock warning", value = SOUNDKIT and SOUNDKIT.ALARM_CLOCK_WARNING_2 or 12867 },
-    }
 
     local audio = CreateOptionsCard(
         content,
@@ -871,7 +947,7 @@ local function CreateMentionsPanel()
         audio,
         "Mention sound:",
         -72,
-        soundChoices,
+        ALERT_SOUND_CHOICES,
         function() return NS.db.mentionAlerts.soundKit or 3081 end,
         function(value) NS.db.mentionAlerts.soundKit = value end,
         190

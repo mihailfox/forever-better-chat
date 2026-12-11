@@ -33,7 +33,7 @@ Trade language channels use the selected Trade abbreviation plus an optional sub
 
 ### Chat tab notifications
 
-Open **Chat Notifications** to see every chat window/tab. Each window has independent **Flash** and **Sound** options. Both are disabled by default. Incoming messages are matched against each window's message subscriptions; public channels and dedicated whisper windows are filtered to their configured channel or player.
+Open **Chat Notifications** to see every chat window/tab. Each window has independent **Flash** and **Sound** options. Both are disabled by default. When sound is enabled, choose a per-tab alert from the sound list and preview it. Incoming messages are matched against each window's message subscriptions; public channels and dedicated whisper windows are filtered to their configured channel or player.
 
 ### Mention behavior
 

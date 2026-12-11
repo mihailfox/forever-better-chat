@@ -31,9 +31,13 @@ function NS.GetChatTabNotificationSettings(chatFrame)
     -- settings for chat windows created after the addon was first installed.
     if settings.flash == nil then settings.flash = false end
     if settings.sound == nil then settings.sound = false end
+    if settings.soundKit == nil then
+        settings.soundKit = SOUNDKIT and SOUNDKIT.TELL_MESSAGE or 3081
+    end
 
     settings.flash = settings.flash == true or settings.flash == 1
     settings.sound = settings.sound == true or settings.sound == 1
+    settings.soundKit = tonumber(settings.soundKit) or (SOUNDKIT and SOUNDKIT.TELL_MESSAGE) or 3081
 
     return settings
 end
@@ -97,10 +101,9 @@ local function ChatFrameReceivesMessage(chatFrame, event, args)
     return ChatFrameReceivesWhisper(chatFrame, event, args)
 end
 
-local function PlayNotificationSound()
+local function PlayNotificationSound(soundKit)
     if PlaySound then
-        local soundKit = SOUNDKIT and SOUNDKIT.TELL_MESSAGE or 3081
-        PlaySound(soundKit, "Master")
+        PlaySound(soundKit or (SOUNDKIT and SOUNDKIT.TELL_MESSAGE) or 3081, "Master")
     end
 end
 
@@ -111,7 +114,7 @@ local function HandleChatMessage(_, event, ...)
     -- Capture the event payload before entering the frame iterator. Lua 5.1
     -- does not allow using a vararg directly inside a nested callback.
     local args = { ... }
-    local playSound = false
+    local soundToPlay
 
     NS.ForEachChatFrame(function(chatFrame)
         local settings = NS.GetChatTabNotificationSettings(chatFrame)
@@ -120,16 +123,17 @@ local function HandleChatMessage(_, event, ...)
             if settings.flash then
                 NS.FlashChatTab(chatFrame)
             end
-            if settings.sound then
-                playSound = true
+            if settings.sound and not soundToPlay then
+                soundToPlay = settings.soundKit
             end
         end
     end)
 
     -- One sound per incoming message, even when multiple configured tabs
-    -- subscribe to the same event.
-    if playSound then
-        PlayNotificationSound()
+    -- subscribe to the same event. Use the first matching tab with sound
+    -- enabled, so overlapping subscriptions never create stacked alerts.
+    if soundToPlay then
+        PlayNotificationSound(soundToPlay)
     end
 end
 
