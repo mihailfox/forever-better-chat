@@ -355,8 +355,8 @@ local function FormatWorldChannelMessageText(messageText)
     -- this point. Only rewrite the visible channel hyperlink label, leaving
     -- the event arguments and community-channel resolution untouched.
     return (messageText:gsub(
-        "(|Hchannel:channel:(%d+)|h)%[(%d+)%.%s*(.-)%](|h)",
-        function(linkPrefix, channelTarget, channelNumber, channelName, linkSuffix)
+        "(|Hchannel:channel:%d+|h)%[(%d+)%.%s*(.-)%](|h)",
+        function(linkPrefix, channelNumber, channelName, linkSuffix)
             if not IsConfiguredWorldChannelName(channelName) then
                 return nil
             end
