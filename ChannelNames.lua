@@ -64,8 +64,8 @@ function NS.ApplyChannelNames()
         end
     end
 
-    -- ChatEdit_UpdateHeader uses *_SEND strings, not the *_GET strings used
-    -- for incoming chat messages. Keep the focused edit-box prefixes in sync.
+    -- Edit-box headers use *_SEND strings, while incoming messages use
+    -- *_GET strings. Keep both sets of visible channel labels in sync.
     for shortNameKey, globalName in pairs(sendFormatByShortName) do
         local current = _G[globalName]
         if not originalSendFormatStrings[globalName] and type(current) == "string" then
@@ -122,14 +122,29 @@ local function ShortenWorldChannelName(channelName)
 end
 
 local function UpdateWorldChannelEditBoxHeader(editBox)
-    if not editBox or not NS.db or not NS.db.shortenWorldChannels
-        or not GetChannelName or not editBox.GetAttribute
-        or editBox:GetAttribute("chatType") ~= "CHANNEL" then
+    if not editBox or not NS.db or not NS.db.shortenWorldChannels or not GetChannelName then
         return
     end
 
-    local channel, channelName, instanceID = GetChannelName(editBox:GetAttribute("channelTarget"))
-    if not channel or not channelName then return end
+    local chatType
+    if editBox.GetChatType then
+        chatType = editBox:GetChatType()
+    elseif editBox.GetAttribute then
+        chatType = editBox:GetAttribute("chatType")
+    end
+    if chatType ~= "CHANNEL" then return end
+
+    -- Mainline/Forever exposes GetChannelTarget(); legacy clients store it as an attribute.
+    local channelTarget
+    if editBox.GetChannelTarget then
+        channelTarget = editBox:GetChannelTarget()
+    elseif editBox.GetAttribute then
+        channelTarget = editBox:GetAttribute("channelTarget")
+    end
+    if channelTarget == nil then return end
+
+    local channel, channelName, instanceID, isCommunitiesChannel = GetChannelName(channelTarget)
+    if not channel or not channelName or isCommunitiesChannel then return end
 
     local shortenedName = ShortenWorldChannelName(channelName)
     if shortenedName == channelName then return end
@@ -144,10 +159,38 @@ local function UpdateWorldChannelEditBoxHeader(editBox)
         if name then header = _G[name .. "Header"] end
     end
     if header and header.SetFormattedText and type(CHAT_CHANNEL_SEND) == "string" then
+        -- This is the same format string used by ChatFrameEditBoxMixin:UpdateHeader().
         header:SetFormattedText(CHAT_CHANNEL_SEND, channel, shortenedName)
         if NS.RefreshEditBoxHeaderLayout then
             NS.RefreshEditBoxHeaderLayout(editBox)
         end
+    end
+end
+
+local function HookWorldChannelHeader(editBox)
+    if not editBox or editBox.fbcWorldChannelHeaderHooked or not hooksecurefunc then return end
+
+    if type(editBox.UpdateHeader) == "function" then
+        -- Forever/Mainline updates channel labels through the per-instance mixin method.
+        hooksecurefunc(editBox, "UpdateHeader", UpdateWorldChannelEditBoxHeader)
+        editBox.fbcWorldChannelHeaderHooked = true
+    end
+end
+
+local function InstallWorldChannelHeaderHooks()
+    for index = 1, (NUM_CHAT_WINDOWS or 10) do
+        local frame = _G["ChatFrame" .. index]
+        if frame and frame.editBox then
+            HookWorldChannelHeader(frame.editBox)
+        end
+    end
+
+    if FCF_IterateActiveChatWindows then
+        FCF_IterateActiveChatWindows(function(frame)
+            if frame and frame.editBox then
+                HookWorldChannelHeader(frame.editBox)
+            end
+        end)
     end
 end
 
@@ -167,6 +210,9 @@ local function Filter(_, event, message, sender, language, channelName, ...)
 end
 
 function NS.InitChannelNames()
+    InstallWorldChannelHeaderHooks()
+
+    -- Legacy fallback: clients with the old global header updater.
     if hooksecurefunc and type(ChatEdit_UpdateHeader) == "function" then
         hooksecurefunc("ChatEdit_UpdateHeader", UpdateWorldChannelEditBoxHeader)
     end
@@ -183,5 +229,8 @@ function NS.InitChannelNames()
     local watcher = CreateFrame("Frame")
     watcher:RegisterEvent("PLAYER_ENTERING_WORLD")
     watcher:RegisterEvent("UPDATE_CHAT_WINDOWS")
-    watcher:SetScript("OnEvent", NS.ApplyChannelNames)
+    watcher:SetScript("OnEvent", function()
+        InstallWorldChannelHeaderHooks()
+        NS.ApplyChannelNames()
+    end)
 end

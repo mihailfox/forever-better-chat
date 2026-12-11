@@ -171,60 +171,81 @@ local function ApplyEditBoxPosition(chatFrame)
     ApplyEditBoxAppearance(editBox)
 end
 
-function NS.ApplyEditBoxAppearance()
-    for index = 1, (NUM_CHAT_WINDOWS or 10) do
-        local frame = _G["ChatFrame" .. index]
-        if frame and frame.editBox then
-            ApplyEditBoxPosition(frame)
+local function ApplyEditBoxForInstance(editBox)
+    if not editBox then return end
+
+    local chatFrame = editBox.chatFrame
+    if not chatFrame and editBox.GetParent then
+        local parent = editBox:GetParent()
+        if parent and parent.editBox == editBox then
+            chatFrame = parent
         end
     end
-    if FCF_IterateActiveChatWindows then
-        FCF_IterateActiveChatWindows(function(frame)
-            if frame and frame.editBox then
-                ApplyEditBoxPosition(frame)
+
+    if chatFrame then
+        ApplyEditBoxPosition(chatFrame)
+    else
+        ApplyEditBoxAppearance(editBox)
+    end
+end
+
+local function InstallEditBoxHooks(editBox)
+    if not editBox or editBox.fbcLayoutHooksInstalled or not hooksecurefunc then return end
+
+    -- WoW Forever uses the Mainline mixin method on each edit-box instance.
+    -- The older global functions are only used as a fallback on legacy clients.
+    if type(editBox.UpdateHeader) == "function" then
+        hooksecurefunc(editBox, "UpdateHeader", ApplyEditBoxForInstance)
+    elseif type(ChatEdit_UpdateHeader) == "function" then
+        hooksecurefunc("ChatEdit_UpdateHeader", function(updatedEditBox)
+            if updatedEditBox == editBox then
+                ApplyEditBoxForInstance(updatedEditBox)
             end
         end)
     end
+
+    if type(editBox.OnEditFocusGained) == "function" then
+        hooksecurefunc(editBox, "OnEditFocusGained", ApplyEditBoxForInstance)
+    elseif type(ChatEdit_ActivateChat) == "function" then
+        hooksecurefunc("ChatEdit_ActivateChat", function(activatedEditBox)
+            if activatedEditBox == editBox then
+                ApplyEditBoxForInstance(activatedEditBox)
+            end
+        end)
+    end
+
+    editBox.fbcLayoutHooksInstalled = true
+end
+
+local function ForEachEditBox(callback)
+    for index = 1, (NUM_CHAT_WINDOWS or 10) do
+        local frame = _G["ChatFrame" .. index]
+        if frame and frame.editBox then
+            callback(frame.editBox, frame)
+        end
+    end
+
+    if FCF_IterateActiveChatWindows then
+        FCF_IterateActiveChatWindows(function(frame)
+            if frame and frame.editBox then
+                callback(frame.editBox, frame)
+            end
+        end)
+    end
+end
+
+function NS.ApplyEditBoxAppearance()
+    ForEachEditBox(function(editBox, chatFrame)
+        InstallEditBoxHooks(editBox)
+        ApplyEditBoxPosition(chatFrame)
+    end)
 end
 
 function NS.ApplyEditBoxPosition()
     NS.ApplyEditBoxAppearance()
 end
 
-local editBoxHooksInstalled = false
-
-local function InstallEditBoxHooks()
-    if editBoxHooksInstalled or not hooksecurefunc then return end
-
-    if type(ChatEdit_UpdateHeader) == "function" then
-        hooksecurefunc("ChatEdit_UpdateHeader", function(editBox)
-            if not editBox then return end
-            local chatFrame = editBox.chatFrame or (editBox.GetParent and editBox:GetParent())
-            if chatFrame then
-                ApplyEditBoxPosition(chatFrame)
-            else
-                ApplyEditBoxAppearance(editBox)
-            end
-        end)
-    end
-
-    if type(ChatEdit_ActivateChat) == "function" then
-        hooksecurefunc("ChatEdit_ActivateChat", function(editBox)
-            if not editBox then return end
-            local chatFrame = editBox.chatFrame or (editBox.GetParent and editBox:GetParent())
-            if chatFrame then
-                ApplyEditBoxPosition(chatFrame)
-            else
-                ApplyEditBoxAppearance(editBox)
-            end
-        end)
-    end
-
-    editBoxHooksInstalled = true
-end
-
 function NS.InitChatLayout()
-    InstallEditBoxHooks()
     NS.ApplyEditBoxPosition()
     local watcher = CreateFrame("Frame")
     watcher:RegisterEvent("UPDATE_CHAT_WINDOWS")
