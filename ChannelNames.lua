@@ -184,6 +184,20 @@ local function ShortenWorldChannelName(channelName)
     return channelIndex .. short .. (location and ("-" .. location) or "")
 end
 
+local function IsConfiguredWorldChannelName(channelName)
+    if type(channelName) ~= "string" then return false end
+
+    local channel = channelName:match("^%s*(.-)%s+%-%s+.+$")
+        or TrimWhitespace(channelName)
+    local tradeName = channel:match("^%s*(.-)%s*%((.-)%)%s*$")
+
+    if tradeName and TrimWhitespace(tradeName):lower() == "trade" then
+        return GetWorldChannelAbbreviation("Trade") ~= nil
+    end
+
+    return GetWorldChannelAbbreviation(channel) ~= nil
+end
+
 local function GetEditBoxHeader(editBox)
     local header = editBox.header
     if not header and editBox.GetName then
@@ -331,9 +345,10 @@ local function Filter(_, event, message, sender, language, channelName, ...)
     local channelNumber, unindexedChannelName = channelName:match("^%s*(%d+)%.%s*(.+)$")
     local displayChannelName
 
-    if showNumberPrefix and channelNumber then
+    if showNumberPrefix and channelNumber and IsConfiguredWorldChannelName(unindexedChannelName) then
         -- Remove the native "N. " prefix before shortening so the new
-        -- bracketed prefix replaces it instead of appearing twice.
+        -- bracketed prefix replaces it instead of appearing twice. Leave
+        -- unrelated custom channels in their native format.
         displayChannelName = unindexedChannelName
         if shortenWorldChannels then
             displayChannelName = ShortenWorldChannelName(displayChannelName)
