@@ -8,7 +8,7 @@ A chat quality-of-life addon for World of Warcraft Forever (client interface 160
 - Customize edit-box height (32–60 px), message font size (14–44 px), and channel-header font size (10–44 px) with independent sliders.
 - Optionally show the joined channel number in the edit-box header as `[1]: `.
 - Shorten built-in chat-input headers, including `Say` to `S` and distinct party, instance, and raid leader labels.
-- Shorten language-specific Trade channels using the configured Trade abbreviation, optional subtype initial, and two-letter language/channel suffix (for example, `Trade (Services) - English 44` → `TrS-EN44`).
+- Shorten world-channel labels while preserving zone/city names, and format language-specific Trade channels using the configured abbreviation, optional subtype initial, and two-letter language/channel suffix (for example, `Trade (Services) - English 44` → `TrS-EN44`).
 - Choose from a wider set of built-in mention alert sounds, select the output channel (Master, SFX, Music, Ambience, or Dialog), and preview the sound.
 - Alert when your character is mentioned with an `@Name` token or by name alone in party, instance, raid, or guild chat.
 - Use Blizzard's native autocomplete popup for mention selection, with an enable/disable option (enabled by default).

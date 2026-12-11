@@ -571,7 +571,7 @@ local function CreateChannelLabelsPanel()
     local tradeFormatting = CreateOptionsCard(
         content,
         "TRADE CHANNEL FORMATTING",
-        "Format Trade (Services) - English 44 as TrS-EN44. Choose whether to include the subtype initial and language/channel suffix.",
+        "Example: Trade (Services) - English 44 → TrS-EN44. Toggle each suffix below.",
         730,
         150
     )
