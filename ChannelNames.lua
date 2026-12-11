@@ -235,9 +235,16 @@ local function HandleWorldChannelEditBoxTextChanged(editBox)
         return
     end
 
-    if GetPendingChannelNumber(editBox) then
-        UpdateWorldChannelEditBoxHeader(editBox)
-    elseif editBox.fbcChannelSelectionPreview then
+    local pendingChannelNumber = GetPendingChannelNumber(editBox)
+    if pendingChannelNumber and GetChannelName then
+        local channel, channelName, _, isCommunitiesChannel = GetChannelName(pendingChannelNumber)
+        if channel and channelName and not isCommunitiesChannel then
+            UpdateWorldChannelEditBoxHeader(editBox)
+            return
+        end
+    end
+
+    if editBox.fbcChannelSelectionPreview then
         -- Clear a stale full-name preview when the command is edited or applied.
         if type(editBox.UpdateHeader) == "function" then
             editBox:UpdateHeader()
