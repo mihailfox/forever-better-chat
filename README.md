@@ -4,15 +4,17 @@ A chat quality-of-life addon for World of Warcraft Forever (client interface 160
 
 ## Features
 
-- Move the chat edit box above the chat tabs, with an adjustable gap.
-- Customize edit-box height (32–60 px), message font size (14–44 px), and channel-header font size (10–44 px) with independent sliders.
-- Optionally show the joined channel number in the edit-box header as `[1]: `.
-- Shorten built-in chat-input headers, including `Say` to `S` and distinct party, instance, and raid leader labels.
-- Shorten world-channel labels while preserving zone/city names, display the shortened label in square brackets, optionally prefix it with the joined channel number, and format Trade channels such as `Trade - English 44` → `[Tr-EN44]`, `Trade (Services) - English 44` → `[TrS-EN44]`, and `Trade (Local)` → `[Tr-Local]`.
-- Choose from a wider set of built-in mention alert sounds, select the output channel (Master, SFX, Music, Ambience, or Dialog), and preview the sound.
-- Alert when your character is mentioned with an `@Name` token or by name alone in party, instance, raid, or guild chat.
-- Use Blizzard's native autocomplete popup for mention selection, with an enable/disable option (enabled by default).
-- Configure mention alert channels, sound, and tab flashing.
+- Position the chat input below the chat frame, above the chat tabs, or independently at the center of the screen.
+- Adjust chat input offsets, height, message font size, and channel-header font size independently.
+- Shorten built-in chat labels, including distinct party, instance, and raid leader labels.
+- Customize world-channel abbreviations while preserving zone or city names.
+- Display shortened world-channel names in square brackets, with an optional joined-channel number prefix (for example, `[Gen-Orgrimmar]` or `[1]: [Gen-Orgrimmar]`).
+- Format Trade channels compactly: `Trade - English 44` → `[Tr-EN44]`, `Trade (Services) - English 44` → `[TrS-EN44]`, and `Trade (Local)` → `[Tr-Local]`. The Trade abbreviation can be changed to `T`, producing `[T-Local]`.
+- Configure whether Trade subtype and language/channel suffixes are included.
+- Use Blizzard's native autocomplete popup to insert `@CharacterName` suggestions without sending the message.
+- Alert when your character is mentioned by `@Name` or by name alone in Party, Instance, Raid, Raid Warning, Guild, or Officer chat.
+- Configure monitored chat groups, alert sounds, sound output (Master, SFX, Music, Ambience, or Dialog), and chat-tab flashing.
+- Preview the selected mention alert sound.
 
 ## Installation
 
@@ -20,17 +22,19 @@ Copy the `ForeverBetterChat` folder into your game's `Interface/AddOns` director
 
 ## Configuration
 
-Use `/fbc` to open the options home page. Settings are grouped into **Chat Layout**, **Channel Labels**, and **Mentions** subcategories.
+Use `/fbc` or open the addon through WoW's Interface Options / Settings. Settings are grouped into **Chat Layout**, **Channel Labels**, and **Mentions** subcategories.
 
-Incoming world-channel hyperlinks display the shortened channel name in square brackets (for example, `[Gen-Orgrimmar]`). The option to prefix the label with the joined channel number is separate: when enabled, the label appears as `[1]: [Gen-Orgrimmar]`. This is controlled under **Channel Labels → World Channels**. The formatter changes only the rendered hyperlink text and leaves Blizzard's channel metadata intact.
+### Channel labels
 
-The default world-channel abbreviations are `Gen`, `Tr`, `LD`, `LFG`, and `WD`. For example, `General - Orgrimmar` is displayed as `[Gen-Orgrimmar]`, and `Trade - Orgrimmar` as `[Tr-Orgrimmar]`. Trade language channels use the selected Trade abbreviation plus an optional subtype initial and language/channel suffix: `Trade - English 44` becomes `[Tr-EN44]`, and `Trade (Services) - English 44` becomes `[TrS-EN44]`. The new `Trade (Local)` channel becomes `[Tr-Local]` (or `[T-Local]` when the Trade abbreviation is set to `T`). The subtype and language/channel suffix options can be toggled under **Channel Labels → Trade Channel Formatting**.
+Default world-channel abbreviations are `Gen`, `Tr`, `LD`, `LFG`, and `WD`. For example, `General - Orgrimmar` is displayed as `[Gen-Orgrimmar]`, and `Trade - Orgrimmar` as `[Tr-Orgrimmar]`.
 
-## Mention behavior
+Trade language channels use the selected Trade abbreviation plus an optional subtype initial and language/channel suffix. The subtype and language/channel suffix options can be toggled under **Channel Labels → Trade Channel Formatting**.
+
+### Mention behavior
 
 Type `@Mihail` in the chat edit box to display matching names. Selecting a result inserts `@CharacterName` and does not send the message. Matching is case-insensitive and requires a token boundary after the name.
 
-Alerts listen to party, instance, raid, raid-warning, guild, and officer chat events. Each group can be enabled or disabled separately. A separate option controls whether a plain mention of your character name (without `@`) also triggers an alert.
+Alerts listen to Party, Instance, Raid, Raid Warning, Guild, and Officer chat events. Each group can be enabled or disabled separately. A separate option controls whether a plain mention of your character name (without `@`) also triggers an alert.
 
 ## Development and releases
 
