@@ -8,7 +8,7 @@ A chat quality-of-life addon for World of Warcraft Forever (client interface 160
 - Customize edit-box height (32–60 px), message font size (14–44 px), and channel-header font size (10–44 px) with independent sliders.
 - Optionally show the joined channel number in the edit-box header as `[1]: `.
 - Shorten built-in chat-input headers, including `Say` to `S` and distinct party, instance, and raid leader labels.
-- Shorten world-channel labels while preserving the zone or city name; choose abbreviations from dropdowns.
+- Shorten language-specific Trade channels using the configured Trade abbreviation, optional subtype initial, and two-letter language/channel suffix (for example, `Trade (Services) - English 44` → `TrS-EN44`).
 - Choose from a wider set of built-in mention alert sounds, select the output channel (Master, SFX, Music, Ambience, or Dialog), and preview the sound.
 - Alert when your character is mentioned with an `@Name` token or by name alone in party, instance, raid, or guild chat.
 - Use Blizzard's native autocomplete popup for mention selection, with an enable/disable option (enabled by default).
@@ -22,7 +22,7 @@ Copy the `ForeverBetterChat` folder into your game's `Interface/AddOns` director
 
 Use `/fbc` to open the options home page. Settings are grouped into **Chat Layout**, **Channel Labels**, and **Mentions** subcategories.
 
-The default world-channel abbreviations are `Gen`, `Tr`, `LD`, `LFG`, and `WD`. For example, `General - Orgrimmar` is displayed as `Gen-Orgrimmar`, and `Trade - Orgrimmar` as `Tr-Orgrimmar`.
+The default world-channel abbreviations are `Gen`, `Tr`, `LD`, `LFG`, and `WD`. For example, `General - Orgrimmar` is displayed as `Gen-Orgrimmar`, and `Trade - Orgrimmar` as `Tr-Orgrimmar`. Trade language channels use the selected Trade abbreviation plus an optional subtype initial and language/channel suffix: `Trade - English 44` becomes `Tr-EN44`, and `Trade (Services) - English 44` becomes `TrS-EN44`. These two formatting elements can be toggled under **Channel Labels → Trade Channel Formatting**.
 
 ## Mention behavior
 

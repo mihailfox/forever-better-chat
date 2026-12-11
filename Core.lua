@@ -23,6 +23,8 @@ local defaults = {
         LookingForGroup = "LFG",
         WorldDefense = "WD",
     },
+    tradeChannelIncludeVariant = true,
+    tradeChannelIncludeLanguageNumber = true,
     mentionAlerts = {
         enabled = true,
         sound = true,

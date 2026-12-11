@@ -444,7 +444,7 @@ local function CreateChannelLabelsPanel()
     local panel = CreateFrame("Frame")
     panel.name = "Channel Labels"
     NS.channelPanel = panel
-    local content = CreateScrollableOptionsPanel(panel, 740)
+    local content = CreateScrollableOptionsPanel(panel, 920)
 
     CreateOptionsHeader(content, "Channel Labels", "Choose how long channel names are displayed in the chat window.")
 
@@ -567,6 +567,34 @@ local function CreateChannelLabelsPanel()
         )
         y = y - 46
     end
+
+    local tradeFormatting = CreateOptionsCard(
+        content,
+        "TRADE CHANNEL FORMATTING",
+        "Format Trade (Services) - English 44 as TrS-EN44. Choose whether to include the subtype initial and language/channel suffix.",
+        730,
+        150
+    )
+
+    local includeTradeVariant = CreateOptionsCheckbox(
+        tradeFormatting,
+        "Append subtype initial from parentheses (Services → S)",
+        NS.db.tradeChannelIncludeVariant,
+        function(value)
+            NS.db.tradeChannelIncludeVariant = value
+        end
+    )
+    includeTradeVariant:SetPoint("TOPLEFT", tradeFormatting, "TOPLEFT", 18, -68)
+
+    local includeTradeLanguageNumber = CreateOptionsCheckbox(
+        tradeFormatting,
+        "Append two-letter language code and channel number (English 44 → EN44)",
+        NS.db.tradeChannelIncludeLanguageNumber,
+        function(value)
+            NS.db.tradeChannelIncludeLanguageNumber = value
+        end
+    )
+    includeTradeLanguageNumber:SetPoint("TOPLEFT", tradeFormatting, "TOPLEFT", 18, -106)
 
     RegisterSubcategory(panel, "channelCategoryID")
 end

@@ -102,6 +102,55 @@ local function GetWorldChannelAbbreviation(channelName)
     return nil
 end
 
+local function TrimWhitespace(value)
+    return (value:match("^%s*(.-)%s*$"))
+end
+
+local function FormatTradeChannelName(channel, languageAndNumber)
+    local tradeName, variantName = channel:match("^%s*(.-)%s*%((.-)%)%s*$")
+    if not tradeName then
+        tradeName = channel
+    end
+
+    if TrimWhitespace(tradeName):lower() ~= "trade" then
+        return nil
+    end
+
+    local abbreviation = GetWorldChannelAbbreviation("Trade")
+    if not abbreviation or abbreviation == "" then
+        return nil
+    end
+
+    local variantSuffix = ""
+    if NS.db.tradeChannelIncludeVariant ~= false and variantName then
+        local firstLetter = variantName:match("^%s*(%a)")
+        if firstLetter then
+            variantSuffix = firstLetter:upper()
+        end
+    end
+
+    local languageSuffix = ""
+    if NS.db.tradeChannelIncludeLanguageNumber ~= false then
+        if type(languageAndNumber) ~= "string" then
+            return nil
+        end
+
+        local language, channelNumber = languageAndNumber:match("^%s*(.-)%s+(%d+)%s*$")
+        if not language or not channelNumber then
+            return nil
+        end
+
+        local languageCode = TrimWhitespace(language):match("^(%a%a)")
+        if not languageCode then
+            return nil
+        end
+
+        languageSuffix = "-" .. languageCode:upper() .. channelNumber
+    end
+
+    return abbreviation .. variantSuffix .. languageSuffix
+end
+
 local function ShortenWorldChannelName(channelName)
     if type(channelName) ~= "string" then return channelName end
 
@@ -114,6 +163,17 @@ local function ShortenWorldChannelName(channelName)
     local channel, location = label:match("^%s*(.-)%s+%-%s+(.+)%s*$")
     if not channel then
         channel = label:match("^%s*(.-)%s*$")
+    end
+
+    -- Trade has language-specific channels, optionally with a parenthetical
+    -- subtype such as "Services". Format these separately so the world-channel
+    -- display does not repeat the verbose language name or retain the old ID.
+    local tradeName = channel:match("^%s*(.-)%s*%((.-)%)%s*$")
+    if tradeName or TrimWhitespace(channel):lower() == "trade" then
+        local formattedTradeName = FormatTradeChannelName(channel, location)
+        if formattedTradeName then
+            return formattedTradeName
+        end
     end
 
     local short = GetWorldChannelAbbreviation(channel)
