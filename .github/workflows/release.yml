@@ -55,7 +55,7 @@ jobs:
           for file in Core.lua ChatLayout.lua ChannelNames.lua Mentions.lua Options.lua; do
             luac -p "$file"
           done
-          luacheck --config .luacheckrc --no-color Core.lua ChatLayout.lua ChannelNames.lua Mentions.lua Options.lua
+          luacheck --config .luacheckrc --no-color Core.lua ChatNotifications.lua ChatLayout.lua ChannelNames.lua Mentions.lua Options.lua
           python3 scripts/validate_toc.py --package-output dist/ForeverBetterChat.zip
 
       - name: Validate release tag and addon version

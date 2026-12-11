@@ -13,7 +13,8 @@ A chat quality-of-life addon for World of Warcraft Forever (client interface 160
 - Configure whether Trade subtype and language/channel suffixes are included.
 - Use Blizzard's native autocomplete popup to insert `@CharacterName` suggestions without sending the message.
 - Alert when your character is mentioned by `@Name` or by name alone in Party, Instance, Raid, Raid Warning, Guild, or Officer chat.
-- Configure monitored chat groups, alert sounds, sound output (Master, SFX, Music, Ambience, or Dialog), and chat-tab flashing.
+- Configure chat-tab notifications independently for every chat window, including tab flashing and sound. Both options are off by default for all tabs.
+- Configure mention alert channels, sounds, sound output (Master, SFX, Music, Ambience, or Dialog), and mention-triggered tab flashing independently.
 - Preview the selected mention alert sound.
 
 ## Installation
@@ -22,13 +23,17 @@ Copy the `ForeverBetterChat` folder into your game's `Interface/AddOns` director
 
 ## Configuration
 
-Use `/fbc` or open the addon through WoW's Interface Options / Settings. Settings are grouped into **Chat Layout**, **Channel Labels**, and **Mentions** subcategories.
+Use `/fbc` or open the addon through WoW's Interface Options / Settings. Settings are grouped into **Chat Layout**, **Channel Labels**, **Chat Notifications**, and **Mentions** subcategories.
 
 ### Channel labels
 
 Default world-channel abbreviations are `Gen`, `Tr`, `LD`, `LFG`, and `WD`. For example, `General - Orgrimmar` is displayed as `[Gen-Orgrimmar]`, and `Trade - Orgrimmar` as `[Tr-Orgrimmar]`.
 
 Trade language channels use the selected Trade abbreviation plus an optional subtype initial and language/channel suffix. The subtype and language/channel suffix options can be toggled under **Channel Labels → Trade Channel Formatting**.
+
+### Chat tab notifications
+
+Open **Chat Notifications** to see every chat window/tab. Each window has independent **Flash** and **Sound** options. Both are disabled by default. Incoming messages are matched against each window's message subscriptions; public channels and dedicated whisper windows are filtered to their configured channel or player.
 
 ### Mention behavior
 

@@ -1,0 +1,161 @@
+local _, NS = ...
+
+local OUTGOING_EVENTS = {
+    CHAT_MSG_WHISPER_INFORM = true,
+    CHAT_MSG_BN_WHISPER_INFORM = true,
+    CHAT_MSG_BN_BROADCAST_INFORM = true,
+    CHAT_MSG_BN_INLINE_TOAST_BROADCAST_INFORM = true,
+}
+
+local function GetFrameName(chatFrame)
+    return chatFrame and chatFrame.GetName and chatFrame:GetName()
+end
+
+function NS.GetChatTabNotificationSettings(chatFrame)
+    local frameName = GetFrameName(chatFrame)
+    if not frameName or not NS.db then return nil end
+
+    local allSettings = NS.db.chatTabNotifications
+    if type(allSettings) ~= "table" then
+        allSettings = {}
+        NS.db.chatTabNotifications = allSettings
+    end
+
+    local settings = allSettings[frameName]
+    if type(settings) ~= "table" then
+        settings = {}
+        allSettings[frameName] = settings
+    end
+
+    -- New chat-tab notifications are opt-in. This also safely initializes
+    -- settings for chat windows created after the addon was first installed.
+    if settings.flash == nil then settings.flash = false end
+    if settings.sound == nil then settings.sound = false end
+
+    settings.flash = settings.flash == true
+    settings.sound = settings.sound == true
+
+    return settings
+end
+
+local function ChatFrameReceivesChannel(chatFrame, args)
+    if not NS.ChatFrameReceivesEvent(chatFrame, "CHAT_MSG_CHANNEL", "CHANNEL") then
+        return false
+    end
+
+    local zoneChannelID = tonumber(args[7])
+    local channelName = args[9]
+    local channelList = chatFrame.channelList
+    if type(channelList) ~= "table" then return false end
+
+    for index, subscribedName in pairs(channelList) do
+        if type(subscribedName) == "string" then
+            local subscribedZoneID = chatFrame.zoneChannelList
+                and tonumber(chatFrame.zoneChannelList[index])
+            if zoneChannelID and zoneChannelID > 0 and subscribedZoneID == zoneChannelID then
+                return true
+            end
+            if type(channelName) == "string"
+                and subscribedName:upper() == channelName:upper() then
+                return true
+            end
+        end
+    end
+
+    return false
+end
+
+local function ChatFrameReceivesWhisper(chatFrame, event, args)
+    if event ~= "CHAT_MSG_WHISPER" and event ~= "CHAT_MSG_BN_WHISPER" then
+        return true
+    end
+
+    local sender = args[2]
+    if type(sender) ~= "string" then return false end
+    sender = sender:lower()
+
+    if type(chatFrame.privateMessageList) == "table"
+        and not chatFrame.privateMessageList[sender] then
+        return false
+    end
+
+    if type(chatFrame.excludePrivateMessageList) == "table"
+        and chatFrame.excludePrivateMessageList[sender] then
+        return false
+    end
+
+    return true
+end
+
+local function ChatFrameReceivesMessage(chatFrame, event, args)
+    if event == "CHAT_MSG_CHANNEL" then
+        return ChatFrameReceivesChannel(chatFrame, args)
+    end
+
+    if not NS.ChatFrameReceivesEvent(chatFrame, event) then
+        return false
+    end
+
+    return ChatFrameReceivesWhisper(chatFrame, event, args)
+end
+
+local function PlayNotificationSound()
+    if PlaySound then
+        local soundKit = SOUNDKIT and SOUNDKIT.TELL_MESSAGE or 3081
+        PlaySound(soundKit, "Master")
+    end
+end
+
+local function HandleChatMessage(_, event, ...)
+    local notifications = NS.db and NS.db.chatTabNotifications
+    if not notifications then return end
+
+    -- Capture the event payload before entering the frame iterator. Lua 5.1
+    -- does not allow using a vararg directly inside a nested callback.
+    local args = { ... }
+    local playSound = false
+
+    NS.ForEachChatFrame(function(chatFrame)
+        local settings = NS.GetChatTabNotificationSettings(chatFrame)
+        if settings and (settings.flash or settings.sound)
+            and ChatFrameReceivesMessage(chatFrame, event, args) then
+            if settings.flash then
+                NS.FlashChatTab(chatFrame)
+            end
+            if settings.sound then
+                playSound = true
+            end
+        end
+    end)
+
+    -- One sound per incoming message, even when multiple configured tabs
+    -- subscribe to the same event.
+    if playSound then
+        PlayNotificationSound()
+    end
+end
+
+function NS.InitChatNotifications()
+    local eventFrame = CreateFrame("Frame")
+    local registeredEvents = {
+        CHAT_MSG_CHANNEL = true,
+    }
+
+    -- The client's chat-group definitions are the source of truth for the
+    -- message events that can be routed to a chat window.
+    for _, events in pairs(ChatTypeGroup or {}) do
+        for _, event in pairs(events) do
+            if type(event) == "string" and event:match("^CHAT_MSG_")
+                and not OUTGOING_EVENTS[event] then
+                registeredEvents[event] = true
+            end
+        end
+    end
+
+    for event in pairs(registeredEvents) do
+        -- Some builds omit events that exist in another client build.
+        pcall(eventFrame.RegisterEvent, eventFrame, event)
+    end
+
+    eventFrame:SetScript("OnEvent", HandleChatMessage)
+end

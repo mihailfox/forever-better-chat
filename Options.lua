@@ -275,9 +275,9 @@ local function CreateHomePanel()
     local navigation = CreateOptionsCard(
         panel,
         "CHAT SETTINGS",
-        "Configure the chat input box, channel labels, and mention notifications.",
+        "Configure chat layout, channel labels, per-tab notifications, and mentions.",
         88,
-        240
+        300
     )
 
     CreateNavigationButton(
@@ -286,17 +286,22 @@ local function CreateHomePanel()
         "layoutCategoryID", "layoutPanel"
     )
     CreateNavigationButton(
-        navigation, -126, "Channel Labels",
-        "Shorten built-in channel labels and customize world-channel abbreviations.",
+        navigation, -124, "Channel Labels",
+        "Shorten built-in chat labels and customize world-channel abbreviations.",
         "channelCategoryID", "channelPanel"
     )
     CreateNavigationButton(
-        navigation, -182, "Mentions",
-        "Configure autocomplete, monitored channels, alert sounds, and chat-tab notifications.",
+        navigation, -178, "Chat Notifications",
+        "Choose which chat windows flash or play a sound when they receive new messages.",
+        "chatNotificationsCategoryID", "chatNotificationsPanel"
+    )
+    CreateNavigationButton(
+        navigation, -232, "Mentions",
+        "Configure @mention autocomplete and character-name alert behavior.",
         "mentionCategoryID", "mentionPanel"
     )
 
-    panel:SetHeight(370)
+    panel:SetHeight(430)
     return panel
 end
 
@@ -609,6 +614,128 @@ local function CreateChannelLabelsPanel()
     RegisterSubcategory(panel, "channelCategoryID")
 end
 
+local function CreateChatNotificationsPanel()
+    local panel = CreateFrame("Frame")
+    panel.name = "Chat Notifications"
+    NS.chatNotificationsPanel = panel
+
+    local content = CreateScrollableOptionsPanel(panel, 620)
+    CreateOptionsHeader(
+        content,
+        "Chat Notifications",
+        "Configure each chat window independently. Every tab starts with both notification options disabled."
+    )
+
+    local card = CreateOptionsCard(
+        content,
+        "CHAT WINDOWS",
+        "Choose whether each tab should flash or play a sound when it receives a new message.",
+        88,
+        480
+    )
+
+    local rows = {}
+    local function CreateChatWindowRow(chatFrame)
+        local frameName = GetFrameName(chatFrame)
+        local row = rows[frameName]
+        if row then return row end
+
+        row = CreateFrame("Frame", nil, card)
+        row:SetHeight(34)
+
+        row.label = row:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+        row.label:SetPoint("LEFT", row, "LEFT", 0, 0)
+        row.label:SetWidth(250)
+        row.label:SetJustifyH("LEFT")
+
+        row.flash = CreateOptionsCheckbox(row, "Flash", false, function(value)
+            local settings = NS.GetChatTabNotificationSettings(chatFrame)
+            if settings then settings.flash = value end
+        end)
+        row.flash:SetPoint("LEFT", row, "LEFT", 285, 0)
+
+        row.sound = CreateOptionsCheckbox(row, "Sound", false, function(value)
+            local settings = NS.GetChatTabNotificationSettings(chatFrame)
+            if settings then settings.sound = value end
+        end)
+        row.sound:SetPoint("LEFT", row, "LEFT", 405, 0)
+
+        row:Show()
+        rows[frameName] = row
+        return row
+    end
+
+    local function GetChatWindowLabel(chatFrame, index)
+        local windowName
+        local frameName = GetFrameName(chatFrame)
+        local windowID = chatFrame.GetID and chatFrame:GetID()
+        if not windowID then
+            windowID = tonumber((frameName or ""):match("^ChatFrame(%d+)$"))
+        end
+
+        if windowID and FCF_GetChatWindowInfo then
+            local configuredName = FCF_GetChatWindowInfo(windowID)
+            if type(configuredName) == "string" and configuredName ~= "" then
+                windowName = configuredName
+            end
+        end
+
+        if not windowName then
+            local tab = frameName and _G[frameName .. "Tab"]
+            local tabText = tab and (tab.Text or tab.text)
+            if tabText and tabText.GetText then
+                local label = tabText:GetText()
+                if type(label) == "string" and label ~= "" then
+                    windowName = label
+                end
+            end
+        end
+
+        return windowName or string.format("Chat Window %d", windowID or index)
+    end
+
+    local function RefreshRows()
+        local order = 0
+        local visibleRows = {}
+
+        NS.ForEachChatFrame(function(chatFrame)
+            local frameName = GetFrameName(chatFrame)
+            if frameName then
+                order = order + 1
+                local row = CreateChatWindowRow(chatFrame)
+                visibleRows[frameName] = true
+                row:ClearAllPoints()
+                row:SetPoint("TOPLEFT", card, "TOPLEFT", 20, -86 - ((order - 1) * 38))
+                row:SetPoint("TOPRIGHT", card, "TOPRIGHT", -16, -86 - ((order - 1) * 38))
+                row.label:SetText(GetChatWindowLabel(chatFrame, order))
+
+                local settings = NS.GetChatTabNotificationSettings(chatFrame)
+                row.flash:SetChecked(settings and settings.flash or false)
+                row.sound:SetChecked(settings and settings.sound or false)
+                row:Show()
+            end
+        end)
+
+        for frameName, row in pairs(rows) do
+            if not visibleRows[frameName] then row:Hide() end
+        end
+
+        local cardHeight = 104 + (order * 38)
+        card:SetHeight(cardHeight)
+        content:SetHeight(math.max(620, 210 + cardHeight))
+    end
+
+    NS.RefreshChatNotificationOptions = RefreshRows
+    panel:HookScript("OnShow", RefreshRows)
+    RefreshRows()
+
+    local refreshEvents = CreateFrame("Frame")
+    refreshEvents:RegisterEvent("UPDATE_CHAT_WINDOWS")
+    refreshEvents:SetScript("OnEvent", RefreshRows)
+
+    RegisterSubcategory(panel, "chatNotificationsCategoryID")
+end
+
 local function CreateMentionsPanel()
     local panel = CreateFrame("Frame")
     panel.name = "Mentions"
@@ -794,5 +921,6 @@ function NS.InitOptions()
 
     CreateChatLayoutPanel()
     CreateChannelLabelsPanel()
+    CreateChatNotificationsPanel()
     CreateMentionsPanel()
 end

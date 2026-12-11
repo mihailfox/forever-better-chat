@@ -49,33 +49,11 @@ local function PlayMentionSound()
     end
 end
 
-local function FrameReceivesEvent(chatFrame, wantedEvent)
-    if not chatFrame or not chatFrame.messageTypeList then return false end
-    for _, group in ipairs(chatFrame.messageTypeList) do
-        local events = ChatTypeGroup and ChatTypeGroup[group]
-        if events then
-            for _, event in pairs(events) do
-                if event == wantedEvent then return true end
-            end
-        end
-    end
-    return false
-end
-
-local function FlashTab(chatFrame)
-    if FCF_FlashTab then
-        FCF_FlashTab(chatFrame)
-    else
-        local tab = _G[chatFrame:GetName() .. "Tab"]
-        if tab and tab.Flash then tab.Flash:Show() end
-    end
-end
-
 local function FlashConfiguredTabs(event)
     if not NS.db.mentionAlerts.flashTabs then return end
     NS.ForEachChatFrame(function(frame)
-        if FrameReceivesEvent(frame, event) then
-            FlashTab(frame)
+        if NS.ChatFrameReceivesEvent(frame, event) then
+            NS.FlashChatTab(frame)
         end
     end)
 end
