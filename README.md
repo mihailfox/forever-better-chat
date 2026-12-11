@@ -6,7 +6,7 @@ A chat quality-of-life addon for World of Warcraft Forever (client interface 160
 
 - Move the chat edit box above the chat tabs, with an adjustable gap.
 - Customize edit-box height (32–60 px), message font size (14–44 px), and channel-header font size (10–44 px) with independent sliders.
-- Optionally show the joined channel number in the edit-box header as `[1]: `. While entering a numbered channel command such as `/1`, the full channel name is shown (for example, `/1 General`) before the compact numbered header takes over.
+- Optionally show the joined channel number in the edit-box header as `[1]: `.
 - Shorten built-in chat-input headers, including `Say` to `S` and distinct party, instance, and raid leader labels.
 - Shorten world-channel labels while preserving the zone or city name; choose abbreviations from dropdowns.
 - Choose from a wider set of built-in mention alert sounds, select the output channel (Master, SFX, Music, Ambience, or Dialog), and preview the sound.

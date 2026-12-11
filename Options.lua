@@ -470,7 +470,7 @@ local function CreateChannelLabelsPanel()
     local world = CreateOptionsCard(
         content,
         "WORLD CHANNELS",
-        "Shorten zone-based labels, or show the full channel name during selection and a compact [number]: header afterward.",
+        "Shorten zone-based labels or use a bracketed channel number in the edit-box header.",
         222,
         150
     )
