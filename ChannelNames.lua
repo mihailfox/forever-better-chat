@@ -17,6 +17,7 @@ local formatByShortName = {
 }
 
 local sendFormatByShortName = {
+    SAY = "CHAT_SAY_SEND",
     GUILD = "CHAT_GUILD_SEND",
     OFFICER = "CHAT_OFFICER_SEND",
     PARTY = "CHAT_PARTY_SEND",
@@ -83,7 +84,9 @@ function NS.ApplyChannelNames()
         end
     end
 
-    if ACTIVE_CHAT_EDIT_BOX and type(ChatEdit_UpdateHeader) == "function" then
+    if NS.RefreshEditBoxHeaders then
+        NS.RefreshEditBoxHeaders()
+    elseif ACTIVE_CHAT_EDIT_BOX and type(ChatEdit_UpdateHeader) == "function" then
         ChatEdit_UpdateHeader(ACTIVE_CHAT_EDIT_BOX)
     end
 end
@@ -122,7 +125,12 @@ local function ShortenWorldChannelName(channelName)
 end
 
 local function UpdateWorldChannelEditBoxHeader(editBox)
-    if not editBox or not NS.db or not NS.db.shortenWorldChannels or not GetChannelName then
+    if not editBox or not NS.db or not GetChannelName then
+        return
+    end
+
+    local showChannelNumber = NS.db.editBoxShowChannelNumber == true
+    if not showChannelNumber and not NS.db.shortenWorldChannels then
         return
     end
 
@@ -146,11 +154,16 @@ local function UpdateWorldChannelEditBoxHeader(editBox)
     local channel, channelName, instanceID, isCommunitiesChannel = GetChannelName(channelTarget)
     if not channel or not channelName or isCommunitiesChannel then return end
 
-    local shortenedName = ShortenWorldChannelName(channelName)
-    if shortenedName == channelName then return end
+    local shortenedName
+    if showChannelNumber then
+        shortenedName = tostring(channel)
+    else
+        shortenedName = ShortenWorldChannelName(channelName)
+        if shortenedName == channelName then return end
 
-    if instanceID and instanceID > 0 then
-        shortenedName = shortenedName .. " " .. instanceID
+        if instanceID and instanceID > 0 then
+            shortenedName = shortenedName .. " " .. instanceID
+        end
     end
 
     local header = editBox.header
@@ -158,9 +171,15 @@ local function UpdateWorldChannelEditBoxHeader(editBox)
         local name = editBox:GetName()
         if name then header = _G[name .. "Header"] end
     end
-    if header and header.SetFormattedText and type(CHAT_CHANNEL_SEND) == "string" then
-        -- This is the same format string used by ChatFrameEditBoxMixin:UpdateHeader().
-        header:SetFormattedText(CHAT_CHANNEL_SEND, channel, shortenedName)
+    if header then
+        if showChannelNumber and header.SetText then
+            -- In number-only mode, display the joined channel's local ID
+            -- without the standard channel label or location.
+            header:SetText(shortenedName)
+        elseif header.SetFormattedText and type(CHAT_CHANNEL_SEND) == "string" then
+            header:SetFormattedText(CHAT_CHANNEL_SEND, channel, shortenedName)
+        end
+
         if NS.RefreshEditBoxHeaderLayout then
             NS.RefreshEditBoxHeaderLayout(editBox)
         end
@@ -189,6 +208,36 @@ local function InstallWorldChannelHeaderHooks()
         FCF_IterateActiveChatWindows(function(frame)
             if frame and frame.editBox then
                 HookWorldChannelHeader(frame.editBox)
+            end
+        end)
+    end
+end
+
+function NS.RefreshEditBoxHeaders()
+    local function Refresh(editBox)
+        if not editBox then return end
+
+        HookWorldChannelHeader(editBox)
+        if type(editBox.UpdateHeader) == "function" then
+            editBox:UpdateHeader()
+        elseif type(ChatEdit_UpdateHeader) == "function" then
+            ChatEdit_UpdateHeader(editBox)
+        else
+            UpdateWorldChannelEditBoxHeader(editBox)
+        end
+    end
+
+    for index = 1, (NUM_CHAT_WINDOWS or 10) do
+        local frame = _G["ChatFrame" .. index]
+        if frame and frame.editBox then
+            Refresh(frame.editBox)
+        end
+    end
+
+    if FCF_IterateActiveChatWindows then
+        FCF_IterateActiveChatWindows(function(frame)
+            if frame and frame.editBox then
+                Refresh(frame.editBox)
             end
         end)
     end

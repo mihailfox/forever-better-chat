@@ -304,7 +304,7 @@ local function CreateChatLayoutPanel()
     local panel = CreateFrame("Frame")
     panel.name = "Chat Layout"
     NS.layoutPanel = panel
-    local content = CreateScrollableOptionsPanel(panel, 680)
+    local content = CreateScrollableOptionsPanel(panel, 740)
 
     CreateOptionsHeader(content, "Chat Layout", "Control the placement and appearance of the chat input box.")
 
@@ -387,9 +387,9 @@ local function CreateChatLayoutPanel()
     local appearance = CreateOptionsCard(
         content,
         "SIZE & TYPOGRAPHY",
-        "Adjust the input box height and text size.",
+        "Adjust the input box height, message text size, and channel-header text size independently.",
         440,
-        190
+        250
     )
 
     CreateSlider(
@@ -422,6 +422,21 @@ local function CreateChatLayoutPanel()
         "px"
     )
 
+    CreateSlider(
+        appearance,
+        "Channel header font size",
+        -196,
+        10,
+        44,
+        2,
+        function() return NS.db.editBoxHeaderFontSize end,
+        function(value)
+            NS.db.editBoxHeaderFontSize = value
+            NS.ApplyEditBoxAppearance()
+        end,
+        "px"
+    )
+
     RegisterSubcategory(panel, "layoutCategoryID")
 end
 
@@ -429,7 +444,7 @@ local function CreateChannelLabelsPanel()
     local panel = CreateFrame("Frame")
     panel.name = "Channel Labels"
     NS.channelPanel = panel
-    local content = CreateScrollableOptionsPanel(panel, 700)
+    local content = CreateScrollableOptionsPanel(panel, 740)
 
     CreateOptionsHeader(content, "Channel Labels", "Choose how long channel names are displayed in the chat window.")
 
@@ -455,9 +470,9 @@ local function CreateChannelLabelsPanel()
     local world = CreateOptionsCard(
         content,
         "WORLD CHANNELS",
-        "Shorten zone-based channels while preserving the zone or city name.",
+        "Shorten zone-based channels or show only their joined channel number in the edit box.",
         222,
-        112
+        150
     )
 
     local worldCheckbox = CreateOptionsCheckbox(
@@ -466,15 +481,27 @@ local function CreateChannelLabelsPanel()
         NS.db.shortenWorldChannels,
         function(value)
             NS.db.shortenWorldChannels = value
+            NS.RefreshEditBoxHeaders()
         end
     )
     worldCheckbox:SetPoint("TOPLEFT", world, "TOPLEFT", 18, -68)
+
+    local numberOnlyCheckbox = CreateOptionsCheckbox(
+        world,
+        "Show only the channel number in the edit box",
+        NS.db.editBoxShowChannelNumber,
+        function(value)
+            NS.db.editBoxShowChannelNumber = value
+            NS.RefreshEditBoxHeaders()
+        end
+    )
+    numberOnlyCheckbox:SetPoint("TOPLEFT", world, "TOPLEFT", 18, -106)
 
     local abbreviations = CreateOptionsCard(
         content,
         "WORLD-CHANNEL ABBREVIATIONS",
         "Choose the short label used for each world channel.",
-        356,
+        394,
         312
     )
 

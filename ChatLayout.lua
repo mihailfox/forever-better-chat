@@ -100,19 +100,20 @@ local function ApplyEditBoxAppearance(editBox)
         end
     end
 
-    -- The channel header is a separate FontString from the text-entry area.
-    -- Match its font size so the prefix does not remain at the stock size.
-    local function ApplyFontSize(region)
+    -- Channel header and suffix are independent FontStrings; use their own
+    -- configured size while retaining the same font face and outline.
+    local headerFontSize = math.max(10, math.min(44, tonumber(NS.db.editBoxHeaderFontSize) or 14))
+    local function ApplyHeaderFontSize(region)
         if region and region.GetFont and region.SetFont then
             local regionFont, _, regionFlags = region:GetFont()
-            region:SetFont(fontFile or regionFont, fontSize, fontFlags or regionFlags)
+            region:SetFont(fontFile or regionFont, headerFontSize, fontFlags or regionFlags)
         end
     end
 
     local header = GetEditBoxRegion(editBox, "header", "Header")
     local headerSuffix = GetEditBoxRegion(editBox, "headerSuffix", "HeaderSuffix")
-    ApplyFontSize(header)
-    ApplyFontSize(headerSuffix)
+    ApplyHeaderFontSize(header)
+    ApplyHeaderFontSize(headerSuffix)
 
     RefreshEditBoxHeaderLayout(editBox)
 end

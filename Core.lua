@@ -11,6 +11,8 @@ local defaults = {
     editBoxCenterYOffset = 0,
     editBoxHeight = 32,
     editBoxFontSize = 14,
+    editBoxHeaderFontSize = 14,
+    editBoxShowChannelNumber = false,
     shortenChannels = true,
     shortenWorldChannels = true,
     mentionAutocomplete = true,
@@ -130,6 +132,7 @@ init:SetScript("OnEvent", function(_, event, loadedName)
     ForeverBetterChatDB.editBoxCenterYOffset = SnapSliderValue(ForeverBetterChatDB.editBoxCenterYOffset, -500, 500, 5)
     ForeverBetterChatDB.editBoxHeight = SnapSliderValue(ForeverBetterChatDB.editBoxHeight, 32, 60, 2)
     ForeverBetterChatDB.editBoxFontSize = SnapSliderValue(ForeverBetterChatDB.editBoxFontSize, 14, 44, 2)
+    ForeverBetterChatDB.editBoxHeaderFontSize = SnapSliderValue(ForeverBetterChatDB.editBoxHeaderFontSize, 10, 44, 2)
 
     -- Upgrade values that were supplied by the previous addon defaults.
     -- Preserve any different value in case the user has customized it.

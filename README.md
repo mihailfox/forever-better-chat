@@ -5,8 +5,9 @@ A chat quality-of-life addon for World of Warcraft Forever (client interface 160
 ## Features
 
 - Move the chat edit box above the chat tabs, with an adjustable gap.
-- Customize edit-box height (32–60 px, steps of 2) and font size (14–44 px, steps of 2) with sliders.
-- Shorten built-in channel labels, including distinct party, instance, and raid leader labels.
+- Customize edit-box height (32–60 px), message font size (14–44 px), and channel-header font size (10–44 px) with independent sliders.
+- Optionally show only the joined channel number in the edit-box header (for example, `1` instead of `Gen-Orgrimmar`).
+- Shorten built-in chat-input headers, including `Say` to `S` and distinct party, instance, and raid leader labels.
 - Shorten world-channel labels while preserving the zone or city name; choose abbreviations from dropdowns.
 - Choose from a wider set of built-in mention alert sounds, select the output channel (Master, SFX, Music, Ambience, or Dialog), and preview the sound.
 - Alert when your character is mentioned with an `@Name` token or by name alone in party, instance, raid, or guild chat.
