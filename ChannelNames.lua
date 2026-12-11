@@ -282,6 +282,10 @@ local function UpdateWorldChannelEditBoxHeader(editBox)
     if header then
         if showChannelNumber and header.SetText then
             header:SetText(shortenedName)
+        elseif header.SetText then
+            -- The channel label itself is bracketed; the joined-channel number
+            -- is a separate prefix controlled by the option above.
+            header:SetText("[" .. shortenedName .. "]: ")
         elseif header.SetFormattedText and type(CHAT_CHANNEL_SEND) == "string" then
             header:SetFormattedText(CHAT_CHANNEL_SEND, channel, shortenedName)
         end
