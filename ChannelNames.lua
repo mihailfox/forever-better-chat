@@ -125,6 +125,15 @@ local function FormatTradeChannelName(channel, languageAndNumber)
         return nil
     end
 
+    -- Trade (Local) is a standalone channel rather than a language-numbered
+    -- subtype. Keep "Local" readable and do not require a suffix such as EN44.
+    if variantName and TrimWhitespace(variantName):lower() == "local" then
+        if NS.db.tradeChannelIncludeVariant == false then
+            return abbreviation
+        end
+        return abbreviation .. "-Local"
+    end
+
     local variantSuffix = ""
     if NS.db.tradeChannelIncludeVariant ~= false and variantName then
         local firstLetter = variantName:match("^%s*(%a)")
@@ -366,11 +375,12 @@ local function FormatWorldChannelMessageText(messageText)
                 displayName = ShortenWorldChannelName(displayName)
             end
 
+            local bracketedDisplayName = "[" .. displayName .. "]"
             if showNumberPrefix then
-                return linkPrefix .. "[" .. channelNumber .. "]: " .. displayName .. linkSuffix
+                return linkPrefix .. "[" .. channelNumber .. "]: " .. bracketedDisplayName .. linkSuffix
             end
 
-            return linkPrefix .. "[" .. channelNumber .. ". " .. displayName .. "]" .. linkSuffix
+            return linkPrefix .. bracketedDisplayName .. linkSuffix
         end
     ))
 end

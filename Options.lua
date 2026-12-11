@@ -470,7 +470,7 @@ local function CreateChannelLabelsPanel()
     local world = CreateOptionsCard(
         content,
         "WORLD CHANNELS",
-        "Shorten world-channel labels and optionally prefix their visible channel links with [number]:.",
+        "Shorten world-channel labels and show each shortened name in brackets. Optionally add a separate [number]: prefix.",
         222,
         188
     )
@@ -581,14 +581,14 @@ local function CreateChannelLabelsPanel()
     local tradeFormatting = CreateOptionsCard(
         content,
         "TRADE CHANNEL FORMATTING",
-        "Example: Trade (Services) - English 44 → TrS-EN44. Toggle each suffix below.",
+        "Examples: Trade (Services) - English 44 → [TrS-EN44]; Trade (Local) → [Tr-Local].",
         768,
-        150
+        172
     )
 
     local includeTradeVariant = CreateOptionsCheckbox(
         tradeFormatting,
-        "Append subtype initial from parentheses (Services → S)",
+        "Append Trade subtype (Services → S; Local → Local)",
         NS.db.tradeChannelIncludeVariant,
         function(value)
             NS.db.tradeChannelIncludeVariant = value
