@@ -32,6 +32,10 @@ local sendFormatByShortName = {
 local originalFormatStrings = {}
 local originalSendFormatStrings = {}
 
+local function IsSecretValue(value)
+    return type(issecretvalue) == "function" and issecretvalue(value)
+end
+
 local function ReplaceFormatLabel(format, short)
     local updated, count = format:gsub("(%[)[^%]]*(%])", function(open, close)
         return open .. short .. close
@@ -152,7 +156,9 @@ local function FormatTradeChannelName(channel, languageAndNumber)
 end
 
 local function ShortenWorldChannelName(channelName)
-    if type(channelName) ~= "string" then return channelName end
+    if type(channelName) ~= "string" or IsSecretValue(channelName) then
+        return channelName
+    end
 
     local channelIndex, label = channelName:match("^(%d+%.%s*)(.+)$")
     if not label then
@@ -185,7 +191,9 @@ local function ShortenWorldChannelName(channelName)
 end
 
 local function IsConfiguredWorldChannelName(channelName)
-    if type(channelName) ~= "string" then return false end
+    if type(channelName) ~= "string" or IsSecretValue(channelName) then
+        return false
+    end
 
     local channel = channelName:match("^%s*(.-)%s+%-%s+.+$")
         or TrimWhitespace(channelName)
@@ -241,6 +249,10 @@ local function UpdateWorldChannelEditBoxHeader(editBox)
     if channelTarget == nil then return end
 
     local channel, channelName, instanceID, isCommunitiesChannel = GetChannelName(channelTarget)
+    if IsSecretValue(channel) or IsSecretValue(channelName)
+        or IsSecretValue(instanceID) or IsSecretValue(isCommunitiesChannel) then
+        return
+    end
     if not channel or not channelName or isCommunitiesChannel then return end
 
     local shortenedName
@@ -326,45 +338,72 @@ function NS.RefreshEditBoxHeaders()
     end
 end
 
-local function Filter(_, event, message, sender, language, channelName, ...)
-    if event ~= "CHAT_MSG_CHANNEL" or not NS.db then
-        return false
+local function FormatWorldChannelMessageText(messageText)
+    -- Chat messages can be Secret Values during instance/chat lockdown.
+    -- They must pass through unchanged; do not inspect or stringify them.
+    if type(messageText) ~= "string" or IsSecretValue(messageText) or not NS.db then
+        return messageText
     end
 
     local shortenWorldChannels = NS.db.shortenWorldChannels == true
     local showNumberPrefix = NS.db.worldChannelShowNumberPrefix == true
     if not shortenWorldChannels and not showNumberPrefix then
-        return false
-    end
-    if type(channelName) ~= "string" then
-        return false
+        return messageText
     end
 
-    -- CHAT_MSG_CHANNEL arg4 includes the joined channel index for normal
-    -- world channels, for example "1. General - Orgrimmar".
-    local channelNumber, unindexedChannelName = channelName:match("^%s*(%d+)%.%s*(.+)$")
-    local displayChannelName
+    -- Blizzard has already resolved the original "N. Channel" metadata by
+    -- this point. Only rewrite the visible channel hyperlink label, leaving
+    -- the event arguments and community-channel resolution untouched.
+    return (messageText:gsub(
+        "(|Hchannel:channel:(%d+)|h)%[(%d+)%.%s*(.-)%](|h)",
+        function(linkPrefix, channelTarget, channelNumber, channelName, linkSuffix)
+            if not IsConfiguredWorldChannelName(channelName) then
+                return nil
+            end
 
-    if showNumberPrefix and channelNumber and IsConfiguredWorldChannelName(unindexedChannelName) then
-        -- Remove the native "N. " prefix before shortening so the new
-        -- bracketed prefix replaces it instead of appearing twice. Leave
-        -- unrelated custom channels in their native format.
-        displayChannelName = unindexedChannelName
-        if shortenWorldChannels then
-            displayChannelName = ShortenWorldChannelName(displayChannelName)
+            local displayName = channelName
+            if shortenWorldChannels then
+                displayName = ShortenWorldChannelName(displayName)
+            end
+
+            if showNumberPrefix then
+                return linkPrefix .. "[" .. channelNumber .. "]: " .. displayName .. linkSuffix
+            end
+
+            return linkPrefix .. "[" .. channelNumber .. ". " .. displayName .. "]" .. linkSuffix
         end
-        displayChannelName = "[" .. channelNumber .. "]: " .. displayChannelName
-    elseif shortenWorldChannels then
-        displayChannelName = ShortenWorldChannelName(channelName)
-    else
-        return false
+    ))
+end
+
+local function HookWorldChannelMessageFormatting(chatFrame)
+    if not chatFrame or chatFrame.fbcWorldChannelMessageFormattingHooked then
+        return
     end
 
-    if displayChannelName ~= channelName then
-        return false, message, sender, language, displayChannelName, ...
+    local originalAddMessage = chatFrame.AddMessage
+    if type(originalAddMessage) ~= "function" then
+        return
     end
 
-    return false
+    -- Wrap the instance method so only the rendered channel hyperlink changes.
+    -- All original MessageEventHandler arguments remain intact for Blizzard.
+    chatFrame.AddMessage = function(self, messageText, ...)
+        local displayText = FormatWorldChannelMessageText(messageText)
+        return originalAddMessage(self, displayText, ...)
+    end
+    chatFrame.fbcWorldChannelMessageFormattingHooked = true
+end
+
+local function InstallWorldChannelMessageFormattingHooks()
+    for index = 1, (NUM_CHAT_WINDOWS or 10) do
+        HookWorldChannelMessageFormatting(_G["ChatFrame" .. index])
+    end
+
+    if FCF_IterateActiveChatWindows then
+        FCF_IterateActiveChatWindows(function(frame)
+            HookWorldChannelMessageFormatting(frame)
+        end)
+    end
 end
 
 function NS.InitChannelNames()
@@ -376,19 +415,14 @@ function NS.InitChannelNames()
     end
 
     NS.ApplyChannelNames()
-
-    if not ChatFrame_AddMessageEventFilter then
-        NS.Print("Channel shortening is unavailable on this client build.")
-        return
-    end
-
-    ChatFrame_AddMessageEventFilter("CHAT_MSG_CHANNEL", Filter)
+    InstallWorldChannelMessageFormattingHooks()
 
     local watcher = CreateFrame("Frame")
     watcher:RegisterEvent("PLAYER_ENTERING_WORLD")
     watcher:RegisterEvent("UPDATE_CHAT_WINDOWS")
     watcher:SetScript("OnEvent", function()
         InstallWorldChannelHeaderHooks()
+        InstallWorldChannelMessageFormattingHooks()
         NS.ApplyChannelNames()
     end)
 end

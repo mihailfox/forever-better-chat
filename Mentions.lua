@@ -16,7 +16,12 @@ local function IsWordCharacter(character)
 end
 
 local function ContainsToken(message, token)
-    if type(message) ~= "string" or not token or token == "" then return false end
+    -- In instance chat lockdown, Blizzard can deliver the message as a
+    -- Secret Value. The addon must not lowercase, index, or search that value.
+    if (type(issecretvalue) == "function" and issecretvalue(message))
+        or type(message) ~= "string" or not token or token == "" then
+        return false
+    end
 
     local lowerMessage = message:lower()
     local lowerToken = token:lower()
@@ -85,6 +90,9 @@ end
 
 local function HandleChatEvent(_, event, message)
     if not NS.db or not NS.db.mentionAlerts.enabled or not NS.IsMentionChannel(event) then return end
+    if type(issecretvalue) == "function" and issecretvalue(message) then
+        return
+    end
     local playerName = NS.GetPlayerName()
     local alerts = NS.db.mentionAlerts
     local mentioned = ContainsMention(message, playerName)

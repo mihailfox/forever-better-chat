@@ -470,7 +470,7 @@ local function CreateChannelLabelsPanel()
     local world = CreateOptionsCard(
         content,
         "WORLD CHANNELS",
-        "Shorten world-channel labels and optionally prefix incoming messages with [number]:.",
+        "Shorten world-channel labels and optionally prefix their visible channel links with [number]:.",
         222,
         188
     )
@@ -499,7 +499,7 @@ local function CreateChannelLabelsPanel()
 
     local messageNumberPrefixCheckbox = CreateOptionsCheckbox(
         world,
-        "Prefix world-channel message labels with [number]:",
+        "Prefix incoming world-channel labels with [number]:",
         NS.db.worldChannelShowNumberPrefix,
         function(value)
             NS.db.worldChannelShowNumberPrefix = value

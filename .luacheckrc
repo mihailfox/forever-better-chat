@@ -21,6 +21,7 @@ read_globals = {
     "FCF_FlashTab",
     "FCF_IterateActiveChatWindows",
     "hooksecurefunc",
+    "issecretvalue",
     "InterfaceOptions_AddCategory",
     "InterfaceOptionsFrame_OpenToCategory",
     "NUM_CHAT_WINDOWS",
