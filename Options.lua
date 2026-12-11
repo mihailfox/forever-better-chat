@@ -470,7 +470,7 @@ local function CreateChannelLabelsPanel()
     local world = CreateOptionsCard(
         content,
         "WORLD CHANNELS",
-        "Shorten zone-based channels or show only their joined channel number in the edit box.",
+        "Shorten zone-based labels, or show the full channel name during selection and a compact [number]: header afterward.",
         222,
         150
     )
@@ -488,7 +488,7 @@ local function CreateChannelLabelsPanel()
 
     local numberOnlyCheckbox = CreateOptionsCheckbox(
         world,
-        "Show only the channel number in the edit box",
+        "Use [number]: as the channel header",
         NS.db.editBoxShowChannelNumber,
         function(value)
             NS.db.editBoxShowChannelNumber = value

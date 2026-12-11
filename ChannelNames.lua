@@ -124,12 +124,63 @@ local function ShortenWorldChannelName(channelName)
     return channelIndex .. short .. (location and ("-" .. location) or "")
 end
 
+local function GetPendingChannelNumber(editBox)
+    if not editBox or not editBox.GetText then return nil end
+
+    local text = editBox:GetText()
+    if type(text) ~= "string" then return nil end
+
+    -- While a numeric channel command is being entered, show its full channel
+    -- name as a preview. Do not abbreviate the name before the channel is set.
+    local number, remainder = text:match("^%s*/(%d+)(.*)$")
+    if not number or (remainder ~= "" and not remainder:match("^%s")) then
+        return nil
+    end
+
+    return tonumber(number)
+end
+
+local function GetEditBoxHeader(editBox)
+    local header = editBox.header
+    if not header and editBox.GetName then
+        local name = editBox:GetName()
+        if name then header = _G[name .. "Header"] end
+    end
+    return header
+end
+
+local function RefreshEditBoxHeaderLayout(editBox)
+    if NS.RefreshEditBoxHeaderLayout then
+        NS.RefreshEditBoxHeaderLayout(editBox)
+    end
+end
+
 local function UpdateWorldChannelEditBoxHeader(editBox)
     if not editBox or not NS.db or not GetChannelName then
         return
     end
 
     local showChannelNumber = NS.db.editBoxShowChannelNumber == true
+
+    if showChannelNumber then
+        local pendingChannelNumber = GetPendingChannelNumber(editBox)
+        if pendingChannelNumber then
+            local channel, channelName, _, isCommunitiesChannel = GetChannelName(pendingChannelNumber)
+            local header = GetEditBoxHeader(editBox)
+            if channel and channelName and not isCommunitiesChannel and header and header.SetText then
+                -- Keep the full joined name visible while the user is entering
+                -- /<channel number>. The native header suffix supplies ": ".
+                local fullChannelName = channelName:match("^%s*%d+%.%s*(.+)$") or channelName
+                header:SetText("/" .. tostring(channel) .. " " .. fullChannelName)
+                editBox.fbcChannelSelectionPreview = true
+                RefreshEditBoxHeaderLayout(editBox)
+                return
+            end
+        end
+    end
+
+    editBox.fbcChannelSelectionPreview = nil
+
     if not showChannelNumber and not NS.db.shortenWorldChannels then
         return
     end
@@ -156,7 +207,8 @@ local function UpdateWorldChannelEditBoxHeader(editBox)
 
     local shortenedName
     if showChannelNumber then
-        shortenedName = tostring(channel)
+        -- headerSuffix adds the native ": " after this bracketed channel ID.
+        shortenedName = "[" .. tostring(channel) .. "]"
     else
         shortenedName = ShortenWorldChannelName(channelName)
         if shortenedName == channelName then return end
@@ -166,28 +218,48 @@ local function UpdateWorldChannelEditBoxHeader(editBox)
         end
     end
 
-    local header = editBox.header
-    if not header and editBox.GetName then
-        local name = editBox:GetName()
-        if name then header = _G[name .. "Header"] end
-    end
+    local header = GetEditBoxHeader(editBox)
     if header then
         if showChannelNumber and header.SetText then
-            -- In number-only mode, display the joined channel's local ID
-            -- without the standard channel label or location.
             header:SetText(shortenedName)
         elseif header.SetFormattedText and type(CHAT_CHANNEL_SEND) == "string" then
             header:SetFormattedText(CHAT_CHANNEL_SEND, channel, shortenedName)
         end
 
-        if NS.RefreshEditBoxHeaderLayout then
-            NS.RefreshEditBoxHeaderLayout(editBox)
+        RefreshEditBoxHeaderLayout(editBox)
+    end
+end
+
+local function HandleWorldChannelEditBoxTextChanged(editBox)
+    if not editBox or not NS.db or NS.db.editBoxShowChannelNumber ~= true then
+        return
+    end
+
+    if GetPendingChannelNumber(editBox) then
+        UpdateWorldChannelEditBoxHeader(editBox)
+    elseif editBox.fbcChannelSelectionPreview then
+        -- Clear a stale full-name preview when the command is edited or applied.
+        if type(editBox.UpdateHeader) == "function" then
+            editBox:UpdateHeader()
+        elseif type(ChatEdit_UpdateHeader) == "function" then
+            editBox.fbcChannelSelectionPreview = nil
+            ChatEdit_UpdateHeader(editBox)
+        else
+            editBox.fbcChannelSelectionPreview = nil
+            UpdateWorldChannelEditBoxHeader(editBox)
         end
     end
 end
 
 local function HookWorldChannelHeader(editBox)
-    if not editBox or editBox.fbcWorldChannelHeaderHooked or not hooksecurefunc then return end
+    if not editBox then return end
+
+    if not editBox.fbcWorldChannelTextHooked and editBox.HookScript then
+        editBox:HookScript("OnTextChanged", HandleWorldChannelEditBoxTextChanged)
+        editBox.fbcWorldChannelTextHooked = true
+    end
+
+    if editBox.fbcWorldChannelHeaderHooked or not hooksecurefunc then return end
 
     if type(editBox.UpdateHeader) == "function" then
         -- Forever/Mainline updates channel labels through the per-instance mixin method.
