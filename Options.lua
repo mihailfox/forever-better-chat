@@ -639,6 +639,20 @@ local function CreateChannelLabelsPanel()
     RegisterSubcategory(panel, "channelCategoryID")
 end
 
+local function ShowControlTooltip(owner, tooltipText)
+    local tooltip = _G.GameTooltip
+    if tooltip then
+        tooltip:SetOwner(owner, "ANCHOR_TOP")
+        tooltip:SetText(tooltipText)
+        tooltip:Show()
+    end
+end
+
+local function HideControlTooltip()
+    local tooltip = _G.GameTooltip
+    if tooltip then tooltip:Hide() end
+end
+
 local function CreateIconToggle(parent, iconPath, tooltipText, initialValue, onChanged)
     local button = CreateFrame("Button", nil, parent)
     button:SetSize(26, 26)
@@ -672,15 +686,9 @@ local function CreateIconToggle(parent, iconPath, tooltipText, initialValue, onC
         onChanged(self.value)
     end)
     button:SetScript("OnEnter", function(self)
-        if GameTooltip then
-            GameTooltip:SetOwner(self, "ANCHOR_TOP")
-            GameTooltip:SetText(tooltipText)
-            GameTooltip:Show()
-        end
+        ShowControlTooltip(self, tooltipText)
     end)
-    button:SetScript("OnLeave", function()
-        if GameTooltip then GameTooltip:Hide() end
-    end)
+    button:SetScript("OnLeave", HideControlTooltip)
 
     return button
 end
@@ -820,15 +828,9 @@ local function CreateChatNotificationsPanel()
         row.preview:SetSize(54, 22)
         row.preview:SetPoint("LEFT", row, "LEFT", 380, 0)
         row.preview:SetScript("OnEnter", function(self)
-            if GameTooltip then
-                GameTooltip:SetOwner(self, "ANCHOR_TOP")
-                GameTooltip:SetText("Play a preview of this tab's selected sound.")
-                GameTooltip:Show()
-            end
+            ShowControlTooltip(self, "Play a preview of this tab's selected sound.")
         end)
-        row.preview:SetScript("OnLeave", function()
-            if GameTooltip then GameTooltip:Hide() end
-        end)
+        row.preview:SetScript("OnLeave", HideControlTooltip)
 
         row:Show()
         rows[frameName] = row
