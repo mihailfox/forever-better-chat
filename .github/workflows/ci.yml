@@ -48,7 +48,7 @@ jobs:
             luac -p "${file}"
           done
       - name: Run Luacheck
-        run: luacheck --config .luacheckrc --no-color Core.lua ChatLayout.lua ChannelNames.lua Mentions.lua Options.lua
+        run: luacheck --config .luacheckrc --no-color Core.lua ChatNotifications.lua ChatLayout.lua ChannelNames.lua Mentions.lua Options.lua
       - name: Validate manifest and build ZIP
         run: python3 scripts/validate_toc.py --package-output dist/ForeverBetterChat.zip
       - name: Upload addon ZIP

@@ -97,3 +97,40 @@ function NS.ForEachEditBox(callback)
         end
     end)
 end
+
+
+-- Return true when a chat frame subscribes to an event through one of its
+-- configured message groups. An optional group narrows the lookup.
+function NS.ChatFrameReceivesEvent(chatFrame, wantedEvent, onlyGroup)
+    if not chatFrame or not chatFrame.messageTypeList then return false end
+
+    for _, group in ipairs(chatFrame.messageTypeList) do
+        if not onlyGroup or group == onlyGroup then
+            local events = ChatTypeGroup and ChatTypeGroup[group]
+            if events then
+                for _, event in pairs(events) do
+                    if event == wantedEvent then return true end
+                end
+            end
+        end
+    end
+
+    return false
+end
+
+-- Keep tab flashing in one place so mention alerts and new-message alerts
+-- use the same Blizzard behavior.
+function NS.FlashChatTab(chatFrame)
+    if not chatFrame then return end
+
+    if FCF_FlashTab then
+        FCF_FlashTab(chatFrame)
+        return
+    end
+
+    local frameName = chatFrame.GetName and chatFrame:GetName()
+    local tab = frameName and _G[frameName .. "Tab"]
+    if tab and tab.Flash then
+        tab.Flash:Show()
+    end
+end

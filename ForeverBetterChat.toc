@@ -8,6 +8,7 @@
 
 Core.lua
 ChatFrames.lua
+ChatNotifications.lua
 ChatLayout.lua
 ChannelNames.lua
 Mentions.lua

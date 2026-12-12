@@ -17,6 +17,7 @@ local defaults = {
     shortenWorldChannels = true,
     worldChannelShowNumberPrefix = true,
     mentionAutocomplete = true,
+    chatTabNotifications = {},
     worldChannelNames = {
         General = "Gen",
         Trade = "Tr",
@@ -154,6 +155,7 @@ init:SetScript("OnEvent", function(_, event, loadedName)
 
     if NS.InitChatLayout then NS.InitChatLayout() end
     if NS.InitChannelNames then NS.InitChannelNames() end
+    if NS.InitChatNotifications then NS.InitChatNotifications() end
     if NS.InitMentions then NS.InitMentions() end
     if NS.InitOptions then NS.InitOptions() end
 
