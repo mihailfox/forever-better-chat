@@ -7,6 +7,17 @@ local OUTGOING_EVENTS = {
     CHAT_MSG_BN_INLINE_TOAST_BROADCAST_INFORM = true,
 }
 
+-- These events describe channel membership or channel administration, not
+-- incoming chat messages. For example, CHAT_MSG_CHANNEL_LEAVE fires when
+-- the player leaves a zone channel while traveling out of a city.
+local CHANNEL_STATE_EVENTS = {
+    CHAT_MSG_CHANNEL_JOIN = true,
+    CHAT_MSG_CHANNEL_LEAVE = true,
+    CHAT_MSG_CHANNEL_LIST = true,
+    CHAT_MSG_CHANNEL_NOTICE = true,
+    CHAT_MSG_CHANNEL_NOTICE_USER = true,
+}
+
 local function GetFrameName(chatFrame)
     return chatFrame and chatFrame.GetName and chatFrame:GetName()
 end
@@ -144,7 +155,7 @@ end
 
 local function HandleChatMessage(_, event, ...)
     local notifications = NS.db and NS.db.chatTabNotifications
-    if not notifications then return end
+    if not notifications or CHANNEL_STATE_EVENTS[event] then return end
 
     -- Capture the event payload before entering the frame iterator. Lua 5.1
     -- does not allow using a vararg directly inside a nested callback.
@@ -182,11 +193,13 @@ function NS.InitChatNotifications()
     }
 
     -- The client's chat-group definitions are the source of truth for the
-    -- message events that can be routed to a chat window.
+    -- message events that can be routed to a chat window. Channel lifecycle
+    -- events are deliberately excluded because they are not new messages.
     for _, events in pairs(ChatTypeGroup or {}) do
         for _, event in pairs(events) do
             if type(event) == "string" and event:match("^CHAT_MSG_")
-                and not OUTGOING_EVENTS[event] then
+                and not OUTGOING_EVENTS[event]
+                and not CHANNEL_STATE_EVENTS[event] then
                 registeredEvents[event] = true
             end
         end
