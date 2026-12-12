@@ -101,6 +101,41 @@ local function ChatFrameReceivesMessage(chatFrame, event, args)
     return ChatFrameReceivesWhisper(chatFrame, event, args)
 end
 
+local function NormalizeRealmName(name)
+    return string.lower((name or ""):gsub("[%s%-]", ""))
+end
+
+-- PARTY and GUILD events are raised for both incoming messages and the
+-- player's own server echo. Those echoes are visible in chat but should not
+-- generate a new-message alert.
+local function IsPlayerMessage(args)
+    local sender = args[2]
+    if type(sender) ~= "string" or sender == "" or not _G.UnitName then
+        return false
+    end
+
+    local playerName, playerRealm = _G.UnitName("player")
+    if type(playerName) ~= "string" or playerName == "" then
+        return false
+    end
+
+    local senderName, senderRealm = sender:match("^([^-]+)%-(.+)$")
+    senderName = senderName or sender
+    if string.lower(senderName) ~= string.lower(playerName) then
+        return false
+    end
+
+    if senderRealm then
+        playerRealm = playerRealm or (_G.GetRealmName and _G.GetRealmName())
+        if playerRealm and playerRealm ~= ""
+            and NormalizeRealmName(senderRealm) ~= NormalizeRealmName(playerRealm) then
+            return false
+        end
+    end
+
+    return true
+end
+
 local function PlayNotificationSound(soundKit)
     if PlaySound then
         PlaySound(soundKit or (SOUNDKIT and SOUNDKIT.TELL_MESSAGE) or 3081, "Master")
@@ -114,8 +149,11 @@ local function HandleChatMessage(_, event, ...)
     -- Capture the event payload before entering the frame iterator. Lua 5.1
     -- does not allow using a vararg directly inside a nested callback.
     local args = { ... }
-    local soundToPlay
 
+    -- Ignore local echoes from party, guild, channel, and other chat types.
+    if IsPlayerMessage(args) then return end
+
+    local soundToPlay
     NS.ForEachChatFrame(function(chatFrame)
         local settings = NS.GetChatTabNotificationSettings(chatFrame)
         if settings and (settings.flash or settings.sound)
