@@ -641,8 +641,8 @@ end
 
 local function CreateChatTabSoundDropdown(parent, getter, setter)
     local dropdown = CreateFrame("Frame", nil, parent, "UIDropDownMenuTemplate")
-    dropdown:SetPoint("TOPLEFT", parent, "TOPLEFT", 4, -59)
-    UIDropDownMenu_SetWidth(dropdown, 140)
+    dropdown:SetPoint("LEFT", parent, "LEFT", 370, 0)
+    UIDropDownMenu_SetWidth(dropdown, 130)
     UIDropDownMenu_JustifyText(dropdown, "LEFT")
 
     local function FindChoice(value)
@@ -700,15 +700,14 @@ local function CreateChatNotificationsPanel()
     local card = CreateOptionsCard(
         content,
         "CHAT WINDOWS",
-        "Enable alerts per tab. Each tab can use its own sound.",
+        "Enable alerts per tab. Choose whether to flash the tab, play a sound, or both.",
         88,
         360
     )
 
     local rows = {}
-    local ROW_HEIGHT = 104
-    local COLUMN_GAP = 12
-    local ROW_GAP = 10
+    local ROW_HEIGHT = 52
+    local ROW_GAP = 2
 
     local function CreateChatWindowRow(chatFrame)
         local frameName = GetChatFrameName(chatFrame)
@@ -720,26 +719,27 @@ local function CreateChatNotificationsPanel()
 
         row.background = row:CreateTexture(nil, "BACKGROUND")
         row.background:SetTexture("Interface\\Buttons\\WHITE8X8")
-        row.background:SetVertexColor(0.045, 0.065, 0.105, 0.78)
+        row.background:SetVertexColor(0.045, 0.065, 0.105, 0.42)
         row.background:SetPoint("TOPLEFT", row, "TOPLEFT", 1, -1)
         row.background:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", -1, 1)
 
         row.label = row:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-        row.label:SetPoint("TOPLEFT", row, "TOPLEFT", 10, -9)
-        row.label:SetWidth(280)
+        row.label:SetPoint("LEFT", row, "LEFT", 10, 0)
+        row.label:SetWidth(122)
         row.label:SetJustifyH("LEFT")
+        row.label:SetWordWrap(false)
 
         row.flash = CreateOptionsCheckbox(row, "Flash tab", false, function(value)
             local settings = NS.GetChatTabNotificationSettings(chatFrame)
             if settings then settings.flash = value end
         end)
-        row.flash:SetPoint("TOPLEFT", row, "TOPLEFT", 4, -30)
+        row.flash:SetPoint("LEFT", row, "LEFT", 135, 0)
 
         row.sound = CreateOptionsCheckbox(row, "Play sound", false, function(value)
             local settings = NS.GetChatTabNotificationSettings(chatFrame)
             if settings then settings.sound = value end
         end)
-        row.sound:SetPoint("TOPLEFT", row, "TOPLEFT", 140, -30)
+        row.sound:SetPoint("LEFT", row, "LEFT", 250, 0)
 
         row.soundDropdown = CreateChatTabSoundDropdown(
             row,
@@ -753,14 +753,14 @@ local function CreateChatNotificationsPanel()
             end
         )
 
-        row.preview = CreateOptionsButton(row, "Test", 64, function()
+        row.preview = CreateOptionsButton(row, "Test", 60, function()
             local settings = NS.GetChatTabNotificationSettings(chatFrame)
             if settings and PlaySound then
                 PlaySound(settings.soundKit or (SOUNDKIT and SOUNDKIT.TELL_MESSAGE) or 3081, "Master")
             end
         end)
-        row.preview:SetSize(64, 22)
-        row.preview:SetPoint("LEFT", row, "LEFT", 210, -75)
+        row.preview:SetSize(60, 22)
+        row.preview:SetPoint("RIGHT", row, "RIGHT", -10, 0)
 
         row:Show()
         rows[frameName] = row
@@ -799,17 +799,6 @@ local function CreateChatNotificationsPanel()
     local function RefreshRows()
         local order = 0
         local visibleRows = {}
-        local cardWidth = card:GetWidth()
-        if not cardWidth or cardWidth < 100 then
-            cardWidth = 640
-        end
-
-        -- Two columns use the available width efficiently on a normal options
-        -- panel. Narrow windows fall back to a single column without squeezing
-        -- the sound controls.
-        local columns = cardWidth >= 610 and 2 or 1
-        local innerWidth = cardWidth - 28 - ((columns - 1) * COLUMN_GAP)
-        local rowWidth = innerWidth / columns
 
         NS.ForEachChatFrame(function(chatFrame)
             local frameName = GetChatFrameName(chatFrame)
@@ -818,18 +807,10 @@ local function CreateChatNotificationsPanel()
                 local row = CreateChatWindowRow(chatFrame)
                 visibleRows[frameName] = true
 
-                local rowIndex = math.floor((order - 1) / columns)
-                local columnIndex = (order - 1) % columns
                 row:ClearAllPoints()
-                row:SetWidth(rowWidth)
+                row:SetPoint("TOPLEFT", card, "TOPLEFT", 14, -62 - ((order - 1) * (ROW_HEIGHT + ROW_GAP)))
+                row:SetPoint("TOPRIGHT", card, "TOPRIGHT", -14, -62 - ((order - 1) * (ROW_HEIGHT + ROW_GAP)))
                 row:SetHeight(ROW_HEIGHT)
-                row:SetPoint(
-                    "TOPLEFT",
-                    card,
-                    "TOPLEFT",
-                    14 + (columnIndex * (rowWidth + COLUMN_GAP)),
-                    -64 - (rowIndex * (ROW_HEIGHT + ROW_GAP))
-                )
                 row.label:SetText(GetChatWindowLabel(chatFrame, order))
 
                 local settings = NS.GetChatTabNotificationSettings(chatFrame)
@@ -855,15 +836,13 @@ local function CreateChatNotificationsPanel()
             if not visibleRows[frameName] then row:Hide() end
         end
 
-        local rowCount = math.ceil(order / columns)
-        local cardHeight = 72 + (rowCount * ROW_HEIGHT) + (math.max(0, rowCount - 1) * ROW_GAP)
-        card:SetHeight(math.max(150, cardHeight))
+        local cardHeight = 70 + (order * (ROW_HEIGHT + ROW_GAP))
+        card:SetHeight(math.max(145, cardHeight))
         content:SetHeight(math.max(620, 210 + cardHeight))
     end
 
     NS.RefreshChatNotificationOptions = RefreshRows
     panel:HookScript("OnShow", RefreshRows)
-    card:HookScript("OnSizeChanged", RefreshRows)
     RefreshRows()
 
     local refreshEvents = CreateFrame("Frame")
