@@ -639,10 +639,56 @@ local function CreateChannelLabelsPanel()
     RegisterSubcategory(panel, "channelCategoryID")
 end
 
+local function CreateIconToggle(parent, iconPath, tooltipText, initialValue, onChanged)
+    local button = CreateFrame("Button", nil, parent)
+    button:SetSize(26, 26)
+
+    local icon = button:CreateTexture(nil, "ARTWORK")
+    icon:SetSize(20, 20)
+    icon:SetPoint("CENTER")
+    icon:SetTexture(iconPath)
+
+    local highlight = button:CreateTexture(nil, "HIGHLIGHT")
+    highlight:SetTexture("Interface\\Buttons\\ButtonHilight-Square")
+    highlight:SetBlendMode("ADD")
+    highlight:SetAllPoints(button)
+
+    local function UpdateVisual()
+        if button.value then
+            icon:SetVertexColor(1, 0.82, 0.25, 1)
+        else
+            icon:SetVertexColor(0.48, 0.48, 0.48, 0.9)
+        end
+    end
+
+    function button:SetValue(value)
+        self.value = value and true or false
+        UpdateVisual()
+    end
+
+    button:SetValue(initialValue)
+    button:SetScript("OnClick", function(self)
+        self:SetValue(not self.value)
+        onChanged(self.value)
+    end)
+    button:SetScript("OnEnter", function(self)
+        if GameTooltip then
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:SetText(tooltipText)
+            GameTooltip:Show()
+        end
+    end)
+    button:SetScript("OnLeave", function()
+        if GameTooltip then GameTooltip:Hide() end
+    end)
+
+    return button
+end
+
 local function CreateChatTabSoundDropdown(parent, getter, setter)
     local dropdown = CreateFrame("Frame", nil, parent, "UIDropDownMenuTemplate")
-    dropdown:SetPoint("LEFT", parent, "LEFT", 370, 0)
-    UIDropDownMenu_SetWidth(dropdown, 130)
+    dropdown:SetPoint("LEFT", parent, "LEFT", 205, 0)
+    UIDropDownMenu_SetWidth(dropdown, 100)
     UIDropDownMenu_JustifyText(dropdown, "LEFT")
 
     local function FindChoice(value)
@@ -700,7 +746,7 @@ local function CreateChatNotificationsPanel()
     local card = CreateOptionsCard(
         content,
         "CHAT WINDOWS",
-        "Enable alerts per tab. Choose whether to flash the tab, play a sound, or both.",
+        "Enable alerts per tab. Hover the icons for details; choose a sound and test it on the right.",
         88,
         360
     )
@@ -725,21 +771,33 @@ local function CreateChatNotificationsPanel()
 
         row.label = row:CreateFontString(nil, "ARTWORK", "GameFontNormal")
         row.label:SetPoint("LEFT", row, "LEFT", 10, 0)
-        row.label:SetWidth(122)
+        row.label:SetWidth(112)
         row.label:SetJustifyH("LEFT")
         row.label:SetWordWrap(false)
 
-        row.flash = CreateOptionsCheckbox(row, "Flash tab", false, function(value)
-            local settings = NS.GetChatTabNotificationSettings(chatFrame)
-            if settings then settings.flash = value end
-        end)
-        row.flash:SetPoint("LEFT", row, "LEFT", 135, 0)
+        row.flash = CreateIconToggle(
+            row,
+            "Interface\\Icons\\INV_Misc_Bell_01",
+            "Flash this chat tab when it receives a new message.",
+            false,
+            function(value)
+                local settings = NS.GetChatTabNotificationSettings(chatFrame)
+                if settings then settings.flash = value end
+            end
+        )
+        row.flash:SetPoint("LEFT", row, "LEFT", 130, 0)
 
-        row.sound = CreateOptionsCheckbox(row, "Play sound", false, function(value)
-            local settings = NS.GetChatTabNotificationSettings(chatFrame)
-            if settings then settings.sound = value end
-        end)
-        row.sound:SetPoint("LEFT", row, "LEFT", 250, 0)
+        row.sound = CreateIconToggle(
+            row,
+            "Interface\\Icons\\INV_Misc_Horn_01",
+            "Play a sound when this chat tab receives a new message.",
+            false,
+            function(value)
+                local settings = NS.GetChatTabNotificationSettings(chatFrame)
+                if settings then settings.sound = value end
+            end
+        )
+        row.sound:SetPoint("LEFT", row, "LEFT", 166, 0)
 
         row.soundDropdown = CreateChatTabSoundDropdown(
             row,
@@ -759,8 +817,18 @@ local function CreateChatNotificationsPanel()
                 PlaySound(settings.soundKit or (SOUNDKIT and SOUNDKIT.TELL_MESSAGE) or 3081, "Master")
             end
         end)
-        row.preview:SetSize(60, 22)
-        row.preview:SetPoint("RIGHT", row, "RIGHT", -10, 0)
+        row.preview:SetSize(54, 22)
+        row.preview:SetPoint("LEFT", row, "LEFT", 380, 0)
+        row.preview:SetScript("OnEnter", function(self)
+            if GameTooltip then
+                GameTooltip:SetOwner(self, "ANCHOR_TOP")
+                GameTooltip:SetText("Play a preview of this tab's selected sound.")
+                GameTooltip:Show()
+            end
+        end)
+        row.preview:SetScript("OnLeave", function()
+            if GameTooltip then GameTooltip:Hide() end
+        end)
 
         row:Show()
         rows[frameName] = row
@@ -814,8 +882,8 @@ local function CreateChatNotificationsPanel()
                 row.label:SetText(GetChatWindowLabel(chatFrame, order))
 
                 local settings = NS.GetChatTabNotificationSettings(chatFrame)
-                row.flash:SetChecked(settings and settings.flash or false)
-                row.sound:SetChecked(settings and settings.sound or false)
+                row.flash:SetValue(settings and settings.flash or false)
+                row.sound:SetValue(settings and settings.sound or false)
                 local soundKit = settings and settings.soundKit or (SOUNDKIT and SOUNDKIT.TELL_MESSAGE) or 3081
                 local soundChoice
                 for _, choice in ipairs(ALERT_SOUND_CHOICES) do
