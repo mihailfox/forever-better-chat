@@ -790,7 +790,14 @@ local function CreateChatNotificationsPanel()
             false,
             function(value)
                 local settings = NS.GetChatTabNotificationSettings(chatFrame)
-                if settings then settings.flash = value end
+                if settings then
+                    settings.flash = value
+                    if value then
+                        settings.enabled = true
+                    elseif not settings.sound then
+                        settings.enabled = false
+                    end
+                end
             end
         )
         row.flash:SetPoint("LEFT", row, "LEFT", 130, 0)
@@ -802,7 +809,14 @@ local function CreateChatNotificationsPanel()
             false,
             function(value)
                 local settings = NS.GetChatTabNotificationSettings(chatFrame)
-                if settings then settings.sound = value end
+                if settings then
+                    settings.sound = value
+                    if value then
+                        settings.enabled = true
+                    elseif not settings.flash then
+                        settings.enabled = false
+                    end
+                end
             end
         )
         row.sound:SetPoint("LEFT", row, "LEFT", 166, 0)
@@ -884,8 +898,8 @@ local function CreateChatNotificationsPanel()
                 row.label:SetText(GetChatWindowLabel(chatFrame, order))
 
                 local settings = NS.GetChatTabNotificationSettings(chatFrame)
-                row.flash:SetValue(settings and settings.flash or false)
-                row.sound:SetValue(settings and settings.sound or false)
+                row.flash:SetValue(settings and settings.enabled and settings.flash or false)
+                row.sound:SetValue(settings and settings.enabled and settings.sound or false)
                 local soundKit = settings and settings.soundKit or (SOUNDKIT and SOUNDKIT.TELL_MESSAGE) or 3081
                 local soundChoice
                 for _, choice in ipairs(ALERT_SOUND_CHOICES) do
