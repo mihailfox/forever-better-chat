@@ -20,6 +20,7 @@ read_globals = {
     "Enum",
     "FCF_FlashTab",
     "FCF_GetChatWindowInfo",
+    "GetChatWindowInfo",
     "FCF_IterateActiveChatWindows",
     "C_ChatInfo",
     "VOICE",
