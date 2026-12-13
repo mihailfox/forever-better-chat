@@ -131,15 +131,17 @@ end
 function NS.ForEachNotificationChatFrame(callback)
     if type(callback) ~= "function" then return end
 
-    NS.ForEachChatFrame(function(frame)
+    local visited = {}
+    local function Visit(frame, windowID)
+        if not frame or visited[frame] then return end
+
         local frameName = frame.GetName and frame:GetName()
-        local windowID = frame.GetID and frame:GetID()
+        windowID = tonumber(windowID) or (frame.GetID and frame:GetID())
         if not windowID and type(frameName) == "string" then
             windowID = tonumber(frameName:match("^ChatFrame(%d+)$"))
         end
 
-        -- ChatFrame3 is reserved by Blizzard for Voice/system chat on the
-        -- supported client family. It must not be offered as a user chat tab.
+        -- Reserved Blizzard windows are not user-configurable chat tabs.
         local reservedCount = C_ChatInfo and C_ChatInfo.GetNumReservedChatWindows
             and C_ChatInfo.GetNumReservedChatWindows()
         if windowID and reservedCount and windowID <= reservedCount then
@@ -149,12 +151,48 @@ function NS.ForEachNotificationChatFrame(callback)
             return
         end
 
-        -- Ignore frames without a real chat-window identity. This also keeps
-        -- temporary alert/system frames out of the notification settings.
-        if frameName and frame.messageTypeList then
-            callback(frame)
+        -- Only named chat frames with message subscriptions can receive
+        -- routed chat messages and therefore need notification controls.
+        if not frameName or type(frame.messageTypeList) ~= "table" then
+            return
         end
-    end)
+
+        visited[frame] = true
+        callback(frame)
+    end
+
+    if type(FCF_IterateActiveChatWindows) == "function" then
+        FCF_IterateActiveChatWindows(Visit)
+        return
+    end
+
+    -- Older-client fallback: inspect only initialized/configured frames.
+    -- Do not use IsShown() alone because docked tabs can be hidden while
+    -- remaining valid chat destinations.
+    for index = 1, (NUM_CHAT_WINDOWS or 10) do
+        local frame = _G["ChatFrame" .. index]
+        if frame then
+            local isConfigured = false
+
+            if type(FCF_GetChatWindowInfo) == "function" then
+                local name, _, _, _, _, _, isShown, _, isDocked =
+                    FCF_GetChatWindowInfo(index)
+                isConfigured = type(name) == "string" and name ~= ""
+                    and (isShown == true or isDocked == true)
+            elseif type(GetChatWindowInfo) == "function" then
+                local name, _, _, _, _, _, isShown = GetChatWindowInfo(index)
+                isConfigured = type(name) == "string" and name ~= ""
+                    and isShown == true
+            else
+                isConfigured = frame.isDocked == true
+                    or (frame.IsShown and frame:IsShown() == true)
+            end
+
+            if isConfigured then
+                Visit(frame, index)
+            end
+        end
+    end
 end
 
 function NS.ForEachEditBox(callback)
