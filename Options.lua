@@ -870,7 +870,7 @@ local function CreateChatNotificationsPanel()
         local order = 0
         local visibleRows = {}
 
-        NS.ForEachChatFrame(function(chatFrame)
+        NS.ForEachNotificationChatFrame(function(chatFrame)
             local frameName = GetChatFrameName(chatFrame)
             if frameName then
                 order = order + 1
