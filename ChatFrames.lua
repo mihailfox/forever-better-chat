@@ -101,7 +101,7 @@ function NS.ForEachChatFrame(callback)
     for index = 1, maximum do
         local frame = _G["ChatFrame" .. index]
         if frame then
-            local isConfigured = false
+            local isConfigured
 
             if type(FCF_GetChatWindowInfo) == "function" then
                 local name, _, _, _, _, _, isShown, _, isDocked =
@@ -172,7 +172,7 @@ function NS.ForEachNotificationChatFrame(callback)
     for index = 1, (NUM_CHAT_WINDOWS or 10) do
         local frame = _G["ChatFrame" .. index]
         if frame then
-            local isConfigured = false
+            local isConfigured
 
             if type(FCF_GetChatWindowInfo) == "function" then
                 local name, _, _, _, _, _, isShown, _, isDocked =
