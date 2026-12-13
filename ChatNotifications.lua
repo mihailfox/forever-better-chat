@@ -37,7 +37,28 @@ function NS.GetChatTabNotificationSettings(chatFrame)
 
     settings.flash = settings.flash == true or settings.flash == 1
     settings.sound = settings.sound == true or settings.sound == 1
+    if settings.enabled == nil then
+        -- Preserve the previous behavior for existing profiles: a tab is
+        -- enabled when at least one notification mode was already selected.
+        settings.enabled = settings.flash or settings.sound
+    else
+        settings.enabled = settings.enabled == true or settings.enabled == 1
+    end
     settings.soundKit = tonumber(settings.soundKit) or (SOUNDKIT and SOUNDKIT.TELL_MESSAGE) or 3081
+
+    return settings
+end
+
+function NS.SetChatTabNotificationsEnabled(chatFrame, enabled)
+    local settings = NS.GetChatTabNotificationSettings(chatFrame)
+    if not settings then return end
+
+    settings.enabled = enabled == true
+    if settings.enabled and not settings.flash and not settings.sound then
+        -- A newly enabled tab needs at least one delivery mode. Flashing is
+        -- the least intrusive default and can be changed in Chat Notifications.
+        settings.flash = true
+    end
 
     return settings
 end
@@ -144,7 +165,7 @@ end
 
 local function HandleChatMessage(_, event, ...)
     local notifications = NS.db and NS.db.chatTabNotifications
-    if not notifications then return end
+    if not notifications or NS.db.notificationsEnabled == false then return end
 
     -- Capture the event payload before entering the frame iterator. Lua 5.1
     -- does not allow using a vararg directly inside a nested callback.
@@ -154,9 +175,9 @@ local function HandleChatMessage(_, event, ...)
     if IsPlayerMessage(args) then return end
 
     local soundToPlay
-    NS.ForEachChatFrame(function(chatFrame)
+    NS.ForEachNotificationChatFrame(function(chatFrame)
         local settings = NS.GetChatTabNotificationSettings(chatFrame)
-        if settings and (settings.flash or settings.sound)
+        if settings and settings.enabled and (settings.flash or settings.sound)
             and ChatFrameReceivesMessage(chatFrame, event, args) then
             if settings.flash then
                 NS.FlashChatTab(chatFrame)
