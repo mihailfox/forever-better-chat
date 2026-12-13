@@ -75,9 +75,9 @@ def validate(toc: Path) -> list[str]:
     missing = [key for key in REQUIRED if not metadata.get(key)]
     if missing:
         raise ValueError("Missing TOC metadata: " + ", ".join(missing))
-    if not re.fullmatch(r"\\d+(?:\\s*,\\s*\\d+)*", metadata["Interface"]):
+    if not re.fullmatch(r"\d+(?:\s*,\s*\d+)*", metadata["Interface"]):
         raise ValueError("Invalid Interface version")
-    if not re.fullmatch(r"\\d+\\.\\d+\\.\\d+", metadata["Version"]):
+    if not re.fullmatch(r"\d+\.\d+\.\d+", metadata["Version"]):
         raise ValueError("Version must use X.Y.Z")
     if "ForeverBetterChatDB" not in metadata["SavedVariables"].split():
         raise ValueError("SavedVariables must include ForeverBetterChatDB")
