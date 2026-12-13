@@ -17,6 +17,8 @@ local defaults = {
     shortenWorldChannels = true,
     worldChannelShowNumberPrefix = true,
     mentionAutocomplete = true,
+    notificationsEnabled = true,
+    minimapButtonAngle = 220,
     chatTabNotifications = {},
     worldChannelNames = {
         General = "Gen",
@@ -158,6 +160,7 @@ init:SetScript("OnEvent", function(_, event, loadedName)
     if NS.InitChatNotifications then NS.InitChatNotifications() end
     if NS.InitMentions then NS.InitMentions() end
     if NS.InitOptions then NS.InitOptions() end
+    if NS.InitMinimapButton then NS.InitMinimapButton() end
 
     SLASH_FOREVERBETTERCHAT1 = "/fbc"
     SlashCmdList["FOREVERBETTERCHAT"] = function()
