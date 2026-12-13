@@ -1,7 +1,7 @@
 local _, NS = ...
 
-local BUTTON_SIZE = 32
-local ICON_SIZE = 18
+local BUTTON_SIZE = 31
+local ICON_SIZE = 20
 local DEFAULT_ANGLE = 220
 local ICON_TEXTURE = "Interface\\Icons\\INV_Misc_Bell_01"
 
@@ -218,22 +218,34 @@ function NS.InitMinimapButton()
     button:RegisterForDrag("LeftButton")
     button:SetClampedToScreen(true)
 
+    -- Match the minimap icon construction used by Forever Announcers:
+    -- crop both the icon and backing with the same circular alpha mask.
     local icon = button:CreateTexture(nil, "ARTWORK")
     icon:SetTexture(ICON_TEXTURE)
     icon:SetSize(ICON_SIZE, ICON_SIZE)
-    icon:SetPoint("CENTER")
+    icon:SetPoint("CENTER", 0, 1)
     button.icon = icon
 
-    -- Keep the circular backing exactly the same size and position as the
-    -- icon. The previous 22px backing around an 18px icon made the button
-    -- look asymmetrical, especially with the outer tracking-border texture.
     local background = button:CreateTexture(nil, "BACKGROUND")
     background:SetTexture("Interface\\Minimap\\UI-Minimap-Background")
-    background:SetAllPoints(icon)
+    background:SetSize(ICON_SIZE, ICON_SIZE)
+    background:SetPoint("CENTER", 0, 1)
+
+    local mask = button:CreateMaskTexture()
+    mask:SetTexture(
+        "Interface\\CharacterFrame\\TempPortraitAlphaMask",
+        "CLAMPTOBLACKADDITIVE",
+        "CLAMPTOBLACKADDITIVE"
+    )
+    mask:SetSize(ICON_SIZE, ICON_SIZE)
+    mask:SetPoint("CENTER", 0, 1)
+    icon:AddMaskTexture(mask)
+    background:AddMaskTexture(mask)
 
     local border = button:CreateTexture(nil, "OVERLAY")
+    border:SetSize(53, 53)
     border:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
-    border:SetAllPoints(button)
+    border:SetPoint("TOPLEFT")
 
     local highlight = button:CreateTexture(nil, "HIGHLIGHT")
     highlight:SetTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
