@@ -3,7 +3,7 @@ local _, NS = ...
 local BUTTON_SIZE = 31
 local ICON_SIZE = 20
 local DEFAULT_ANGLE = 220
-local ICON_TEXTURE = "Interface\\Icons\\INV_Misc_Bell_01"
+local ICON_TEXTURE = "Interface\\AddOns\\ForeverBetterChat\\Textures\\MinimapIcon.tga"
 
 local function GetWindowID(frame)
     local windowID = frame and frame.GetID and frame:GetID()
