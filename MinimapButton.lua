@@ -1,6 +1,7 @@
 local _, NS = ...
 
 local BUTTON_SIZE = 32
+local ICON_SIZE = 18
 local DEFAULT_ANGLE = 220
 local ICON_TEXTURE = "Interface\\Icons\\INV_Misc_Bell_01"
 
@@ -217,16 +218,18 @@ function NS.InitMinimapButton()
     button:RegisterForDrag("LeftButton")
     button:SetClampedToScreen(true)
 
-    local background = button:CreateTexture(nil, "BACKGROUND")
-    background:SetTexture("Interface\\Minimap\\UI-Minimap-Background")
-    background:SetSize(22, 22)
-    background:SetPoint("CENTER")
-
     local icon = button:CreateTexture(nil, "ARTWORK")
     icon:SetTexture(ICON_TEXTURE)
-    icon:SetSize(18, 18)
+    icon:SetSize(ICON_SIZE, ICON_SIZE)
     icon:SetPoint("CENTER")
     button.icon = icon
+
+    -- Keep the circular backing exactly the same size and position as the
+    -- icon. The previous 22px backing around an 18px icon made the button
+    -- look asymmetrical, especially with the outer tracking-border texture.
+    local background = button:CreateTexture(nil, "BACKGROUND")
+    background:SetTexture("Interface\\Minimap\\UI-Minimap-Background")
+    background:SetAllPoints(icon)
 
     local border = button:CreateTexture(nil, "OVERLAY")
     border:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
