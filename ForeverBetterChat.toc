@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: Forever Better Chat
-## Notes: Chat layout, compact channel labels, @mentions, and configurable chat tab alerts.
+## Notes: Chat layout, compact channel labels, @mentions, chat tab alerts, and minimap controls.
 ## IconTexture: Interface\Icons\INV_Misc_Note_01
 ## Author: Mihail Fologea
 ## Version: 1.1.1
