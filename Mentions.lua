@@ -51,7 +51,7 @@ end
 
 local function FlashConfiguredTabs(event)
     if not NS.db.mentionAlerts.flashTabs then return end
-    NS.ForEachChatFrame(function(frame)
+    NS.ForEachNotificationChatFrame(function(frame)
         if NS.ChatFrameReceivesEvent(frame, event) then
             NS.FlashChatTab(frame)
         end
@@ -59,7 +59,8 @@ local function FlashConfiguredTabs(event)
 end
 
 local function HandleChatEvent(_, event, message)
-    if not NS.db or not NS.db.mentionAlerts.enabled or not NS.IsMentionChannel(event) then return end
+    if not NS.db or NS.db.notificationsEnabled == false
+        or not NS.db.mentionAlerts.enabled or not NS.IsMentionChannel(event) then return end
     local playerName = NS.GetPlayerName()
     local alerts = NS.db.mentionAlerts
     local mentioned = ContainsPlayerName(message, playerName, alerts.alertOnBareName)
