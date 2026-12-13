@@ -13,3 +13,4 @@ ChatLayout.lua
 ChannelNames.lua
 Mentions.lua
 Options.lua
+MinimapButton.lua
