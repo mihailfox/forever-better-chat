@@ -77,14 +77,84 @@ end
 
 function NS.ForEachChatFrame(callback)
     if type(callback) ~= "function" then return end
+
     local visited = {}
     local function Visit(frame)
         if not frame or visited[frame] then return end
         visited[frame] = true
         callback(frame)
     end
-    for index = 1, (NUM_CHAT_WINDOWS or 10) do Visit(_G["ChatFrame" .. index]) end
-    if FCF_IterateActiveChatWindows then FCF_IterateActiveChatWindows(Visit) end
+
+    -- Blizzard's iterator is the authoritative list of configured chat
+    -- windows. Iterating every global ChatFrameN also includes unused slots
+    -- (for example ChatFrame9 and ChatFrame10), and reserved system windows
+    -- such as the Voice frame.
+    if type(FCF_IterateActiveChatWindows) == "function" then
+        FCF_IterateActiveChatWindows(Visit)
+        return
+    end
+
+    -- Compatibility fallback for client builds without the active-window
+    -- iterator. Restrict discovery to windows with configured metadata rather
+    -- than treating every pre-created global frame as a user chat window.
+    local maximum = NUM_CHAT_WINDOWS or 10
+    for index = 1, maximum do
+        local frame = _G["ChatFrame" .. index]
+        if frame then
+            local isConfigured = false
+
+            if type(FCF_GetChatWindowInfo) == "function" then
+                local name, _, _, _, _, _, isShown, _, isDocked =
+                    FCF_GetChatWindowInfo(index)
+                isConfigured = (type(name) == "string" and name ~= "")
+                    and (isShown == true or isDocked == true)
+            elseif type(GetChatWindowInfo) == "function" then
+                local name, _, _, _, _, _, isShown = GetChatWindowInfo(index)
+                isConfigured = type(name) == "string"
+                    and name ~= ""
+                    and isShown == true
+            else
+                isConfigured = frame.isDocked == true
+                    or (frame.IsShown and frame:IsShown() == true)
+            end
+
+            if isConfigured then
+                Visit(frame)
+            end
+        end
+    end
+end
+
+-- Enumerate windows eligible for per-tab notifications. Keep this separate
+-- from the general chat-frame iterator because layout and autocomplete may
+-- need to visit reserved Blizzard frames as well.
+function NS.ForEachNotificationChatFrame(callback)
+    if type(callback) ~= "function" then return end
+
+    NS.ForEachChatFrame(function(frame)
+        local frameName = frame.GetName and frame:GetName()
+        local windowID = frame.GetID and frame:GetID()
+        if not windowID and type(frameName) == "string" then
+            windowID = tonumber(frameName:match("^ChatFrame(%d+)$"))
+        end
+
+        -- ChatFrame3 is reserved by Blizzard for Voice/system chat on the
+        -- supported client family. It must not be offered as a user chat tab.
+        local reservedCount = C_ChatInfo and C_ChatInfo.GetNumReservedChatWindows
+            and C_ChatInfo.GetNumReservedChatWindows()
+        if windowID and reservedCount and windowID <= reservedCount then
+            return
+        end
+        if windowID == 3 and (frame.name == VOICE or frame.chatType == "VOICE") then
+            return
+        end
+
+        -- Ignore frames without a real chat-window identity. This also keeps
+        -- temporary alert/system frames out of the notification settings.
+        if frameName and frame.messageTypeList then
+            callback(frame)
+        end
+    end)
 end
 
 function NS.ForEachEditBox(callback)
