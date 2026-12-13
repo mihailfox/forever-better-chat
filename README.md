@@ -16,6 +16,7 @@ A chat quality-of-life addon for World of Warcraft Forever (client interface 160
 - Configure chat-tab notifications independently for every chat window, including tab flashing and sound. Both options are off by default for all tabs.
 - Configure mention alert channels, sounds, sound output (Master, SFX, Music, Ambience, or Dialog), and mention-triggered tab flashing independently.
 - Preview the selected mention alert sound.
+- Use a movable minimap button to toggle all notifications, open settings, or manage individual chat-window and mention alerts from a compact menu.
 
 ## Installation
 
@@ -23,7 +24,7 @@ Copy the `ForeverBetterChat` folder into your game's `Interface/AddOns` director
 
 ## Configuration
 
-Use `/fbc` or open the addon through WoW's Interface Options / Settings. Settings are grouped into **Chat Layout**, **Channel Labels**, **Chat Notifications**, and **Mentions** subcategories.
+Use `/fbc` or open the addon through WoW's Interface Options / Settings. Settings are grouped into **Chat Layout**, **Channel Labels**, **Chat Notifications**, and **Mentions** subcategories. The movable minimap button provides quick notification controls.
 
 ### Channel labels
 
@@ -33,13 +34,17 @@ Trade language channels use the selected Trade abbreviation plus an optional sub
 
 ### Chat tab notifications
 
-Open **Chat Notifications** to see every chat window/tab. Each window has independent **Flash** and **Sound** options. Both are disabled by default. When sound is enabled, choose a per-tab alert from the sound list and preview it. Incoming messages are matched against each window's message subscriptions; public channels and dedicated whisper windows are filtered to their configured channel or player.
+Open **Chat Notifications** to see every chat window/tab. Each window has independent **Flash** and **Sound** options. Both are disabled by default. When sound is enabled, choose a per-tab alert from the sound list and preview it. Incoming messages are matched against each window's message subscriptions; public channels and dedicated whisper windows are filtered to their configured channel or player. The minimap menu can enable or disable a whole window without erasing its Flash/Sound preferences.
 
 ### Mention behavior
 
 Type `@Mihail` in the chat edit box to display matching names. Selecting a result inserts `@CharacterName` and does not send the message. Matching is case-insensitive and requires a token boundary after the name.
 
-Alerts listen to Party, Instance, Raid, Raid Warning, Guild, and Officer chat events. Each group can be enabled or disabled separately. A separate option controls whether a plain mention of your character name (without `@`) also triggers an alert.
+Alerts listen to Party, Instance, Raid, Raid Warning, Guild, and Officer chat events. Each group can be enabled or disabled separately. A separate option controls whether a plain mention of your character name (without `@`) also triggers an alert. The minimap menu includes one switch for all mention alerts.
+
+### Minimap button
+
+The button sits around the minimap and can be dragged to a preferred position. **Left-click** toggles the global notification master switch for both chat-tab and mention alerts. **Alt + left-click** opens addon settings. **Right-click** opens a menu with independent switches for each active chat window and one switch for all mention alerts. Disabling a window preserves its Flash/Sound choices; enabling a window with no delivery mode configured turns on tab flashing by default.
 
 ## Development and releases
 
