@@ -304,78 +304,99 @@ function NS.RefreshEditBoxHeaders()
     end)
 end
 
-local function FormatWorldChannelMessageText(messageText)
-    -- Chat messages can be Secret Values during instance/chat lockdown.
-    -- They must pass through unchanged; do not inspect or stringify them.
-    if type(messageText) ~= "string" or IsSecretValue(messageText) or not NS.db then
-        return messageText
+local function GetChannelLabelPadding(chatFrame, label)
+    -- ChatFrame_MessageEventHandler rejects channel messages when the display
+    -- label is not longer than the configured channel name. Color escapes are
+    -- invisible in chat, so use them to preserve that length check without
+    -- adding visible whitespace after the shortened label.
+    local longestChannelName = 0
+    local channelList = chatFrame and chatFrame.channelList
+    if type(channelList) == "table" then
+        for _, channelName in pairs(channelList) do
+            if type(channelName) == "string" and not IsSecretValue(channelName) then
+                longestChannelName = math.max(longestChannelName, #channelName)
+            end
+        end
+    end
+
+    local padding = "|cffffffff|r"
+    while #label <= longestChannelName do
+        label = label .. padding
+    end
+
+    return label
+end
+
+local function FilterWorldChannelMessage(chatFrame, event, message, sender, language,
+        channelText, target, flags, zoneChannelID, channelIndex, channelBaseName, ...)
+    if event ~= "CHAT_MSG_CHANNEL"
+        or type(channelText) ~= "string"
+        or IsSecretValue(channelText)
+        or not NS.db then
+        return false
     end
 
     local shortenWorldChannels = NS.db.shortenWorldChannels == true
     local showNumberPrefix = NS.db.worldChannelShowNumberPrefix == true
     if not shortenWorldChannels and not showNumberPrefix then
-        return messageText
+        return false
     end
 
-    -- Blizzard has already resolved the original "N. Channel" metadata by
-    -- this point. Only rewrite the visible channel hyperlink label, leaving
-    -- the event arguments and community-channel resolution untouched.
-    return (messageText:gsub(
-        "(|Hchannel:channel:%d+|h)%[(%d+)%.%s*(.-)%](|h)",
-        function(linkPrefix, channelNumber, channelName, linkSuffix)
-            if not IsConfiguredWorldChannelName(channelName) then
-                return nil
-            end
+    -- Match Blizzard's own normalization before it constructs the channel
+    -- hyperlink. The original implementation changed the rendered AddMessage
+    -- string by replacing ChatFrame's method; this filter changes only the
+    -- CHAT_MSG_CHANNEL argument and leaves the Blizzard method untouched.
+    local normalizedText = channelText:gsub("%s%-%s.*$", "")
+    local channelNumber, channelName = normalizedText:match("^(%d+)%.%s*(.+)$")
+    if not channelNumber or not IsConfiguredWorldChannelName(channelName) then
+        return false
+    end
 
-            local displayName = channelName
-            if shortenWorldChannels then
-                displayName = ShortenWorldChannelName(displayName)
-            end
-
-            local bracketedDisplayName = "[" .. displayName .. "]"
-            if showNumberPrefix then
-                return linkPrefix .. "[" .. channelNumber .. "]: " .. bracketedDisplayName .. linkSuffix
-            end
-
-            return linkPrefix .. bracketedDisplayName .. linkSuffix
+    local displayName = channelName
+    if shortenWorldChannels then
+        local shortened = ShortenWorldChannelName(normalizedText)
+        local _, shortenedName = shortened:match("^(%d+%.%s*)(.+)$")
+        if shortenedName then
+            displayName = shortenedName
         end
-    ))
+    end
+
+    local displayLabel
+    if showNumberPrefix then
+        -- Blizzard wraps arg4 in brackets when it builds the hyperlink. This
+        -- produces "[N]: [Name]" rather than the default "[N. Name]".
+        displayLabel = channelNumber .. "]: [" .. displayName
+    else
+        displayLabel = displayName
+    end
+
+    displayLabel = GetChannelLabelPadding(chatFrame, displayLabel)
+
+    return false, message, sender, language, displayLabel, target, flags,
+        zoneChannelID, channelIndex, channelBaseName, ...
 end
 
-local function HookWorldChannelMessageFormatting(chatFrame)
-    if not chatFrame or chatFrame.fbcWorldChannelMessageFormattingHooked then
-        return
+local function InstallWorldChannelMessageFilter()
+    if type(ChatFrame_AddMessageEventFilter) ~= "function" then
+        -- Never fall back to replacing ChatFrame.AddMessage: that mutates a
+        -- Blizzard frame method and can taint unrelated Blizzard UI code.
+        return false
     end
 
-    local originalAddMessage = chatFrame.AddMessage
-    if type(originalAddMessage) ~= "function" then
-        return
-    end
-
-    -- Wrap the instance method so only the rendered channel hyperlink changes.
-    -- All original MessageEventHandler arguments remain intact for Blizzard.
-    chatFrame.AddMessage = function(self, messageText, ...)
-        local displayText = FormatWorldChannelMessageText(messageText)
-        return originalAddMessage(self, displayText, ...)
-    end
-    chatFrame.fbcWorldChannelMessageFormattingHooked = true
-end
-
-local function InstallWorldChannelMessageFormattingHooks()
-    NS.ForEachChatFrame(HookWorldChannelMessageFormatting)
+    ChatFrame_AddMessageEventFilter("CHAT_MSG_CHANNEL", FilterWorldChannelMessage)
+    return true
 end
 
 function NS.InitChannelNames()
     NS.ApplyChannelNames()
-    InstallWorldChannelMessageFormattingHooks()
+    InstallWorldChannelMessageFilter()
 
     local watcher = CreateFrame("Frame")
     watcher:RegisterEvent("PLAYER_ENTERING_WORLD")
     watcher:RegisterEvent("UPDATE_CHAT_WINDOWS")
     watcher:SetScript("OnEvent", function()
-        InstallWorldChannelMessageFormattingHooks()
         -- ApplyChannelNames refreshes edit-box headers after updating Blizzard's
-        -- channel format strings, so no separate refresh is needed here.
+        -- channel format strings. The message filter is registered only once.
         NS.ApplyChannelNames()
     end)
 end
