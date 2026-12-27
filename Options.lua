@@ -471,8 +471,8 @@ local function CreateChatLayoutPanel()
         content,
         "RECENT MESSAGE PREVIEW",
         "Show recent messages beneath the input when its position anchor is Center of screen. Message history is kept in memory for this session only.",
-        690,
-        398
+        710,
+        430
     )
 
     local previewEnabled = CreateOptionsCheckbox(
@@ -608,9 +608,9 @@ local function CreateChatLayoutPanel()
         end
 
         local channelRows = math.max(1, math.ceil(#channels / 2))
-        local cardHeight = 398 + ((channelRows - 1) * 28)
+        local cardHeight = 430 + ((channelRows - 1) * 28)
         preview:SetHeight(cardHeight)
-        content:SetHeight(math.max(740, 690 + cardHeight + 40))
+        content:SetHeight(math.max(740, 710 + cardHeight + 40))
 
         if #channels == 0 then
             channelsHint:SetText("No joined channels found. Join a channel to configure its preview.")
