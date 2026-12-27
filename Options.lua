@@ -334,7 +334,7 @@ local function CreateChatLayoutPanel()
     local panel = CreateFrame("Frame")
     panel.name = "Chat Layout"
     NS.layoutPanel = panel
-    local content = CreateScrollableOptionsPanel(panel, 740)
+    local content = CreateScrollableOptionsPanel(panel, 1280)
 
     CreateOptionsHeader(content, "Chat Layout", "Control the placement and appearance of the chat input box.")
 
@@ -466,6 +466,167 @@ local function CreateChatLayoutPanel()
         end,
         "px"
     )
+
+    local preview = CreateOptionsCard(
+        content,
+        "RECENT MESSAGE PREVIEW",
+        "Show recent messages beneath the input when its position anchor is Center of screen. Message history is kept in memory for this session only.",
+        690,
+        398
+    )
+
+    local previewEnabled = CreateOptionsCheckbox(
+        preview,
+        "Show recent message preview",
+        NS.db.messagePreview.enabled,
+        function(value)
+            NS.db.messagePreview.enabled = value
+            if NS.RefreshChatMessagePreview then
+                NS.RefreshChatMessagePreview(nil, true)
+            end
+        end
+    )
+    previewEnabled:SetPoint("TOPLEFT", preview, "TOPLEFT", 14, -66)
+
+    CreateSlider(
+        preview,
+        "Messages to display",
+        -104,
+        0,
+        5,
+        1,
+        function() return NS.db.messagePreview.maxMessages end,
+        function(value)
+            NS.db.messagePreview.maxMessages = value
+            if NS.RefreshChatMessagePreview then
+                NS.RefreshChatMessagePreview(nil, true)
+            end
+        end,
+        "messages"
+    )
+
+    local chatTypesHeading = preview:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
+    chatTypesHeading:SetPoint("TOPLEFT", preview, "TOPLEFT", 18, -153)
+    chatTypesHeading:SetText("CHAT TYPES")
+
+    local previewChatTypes = {
+        { key = "WHISPER", label = "Whispers" },
+        { key = "PARTY", label = "Party" },
+        { key = "INSTANCE_CHAT", label = "Instance" },
+        { key = "RAID", label = "Raid" },
+        { key = "RAID_WARNING", label = "Raid warning" },
+        { key = "GUILD", label = "Guild" },
+        { key = "OFFICER", label = "Officer" },
+        { key = "BATTLEGROUND", label = "Battleground" },
+        { key = "SAY", label = "Say" },
+        { key = "YELL", label = "Yell" },
+        { key = "EMOTE", label = "Emote" },
+    }
+
+    local typeRows = math.ceil(#previewChatTypes / 2)
+    for index, option in ipairs(previewChatTypes) do
+        local key = option.key
+        local row = math.floor((index - 1) / 2)
+        local column = (index - 1) % 2
+        local checkbox = CreateOptionsCheckbox(
+            preview,
+            option.label,
+            NS.db.messagePreview.chatTypes[key],
+            function(value)
+                NS.db.messagePreview.chatTypes[key] = value
+                if NS.RefreshChatMessagePreview then
+                    NS.RefreshChatMessagePreview(nil, true)
+                end
+            end
+        )
+        checkbox:SetWidth(270)
+        checkbox:SetPoint(
+            "TOPLEFT",
+            preview,
+            "TOPLEFT",
+            18 + (column * 290),
+            -174 - (row * 28)
+        )
+    end
+
+    local channelHeadingY = -174 - (typeRows * 28) - 10
+    local channelsHeading = preview:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
+    channelsHeading:SetPoint("TOPLEFT", preview, "TOPLEFT", 18, channelHeadingY)
+    channelsHeading:SetText("JOINED CHANNELS")
+
+    local channelsHint = preview:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    channelsHint:SetPoint("TOPLEFT", preview, "TOPLEFT", 18, channelHeadingY - 19)
+    channelsHint:SetText("Each channel is off by default. Enable only the channels you want to preview.")
+
+    local channelStartY = channelHeadingY - 43
+    local channelCheckboxes = {}
+    local function RefreshPreviewChannelOptions()
+        local channels = NS.GetJoinedChatPreviewChannels and NS.GetJoinedChatPreviewChannels() or {}
+        local visibleKeys = {}
+
+        for index, channel in ipairs(channels) do
+            local channelKey = channel.key
+            visibleKeys[channelKey] = true
+
+            local checkbox = channelCheckboxes[channelKey]
+            if not checkbox then
+                checkbox = CreateOptionsCheckbox(
+                    preview,
+                    channel.label,
+                    NS.db.messagePreview.channels[channelKey] == true,
+                    function(value)
+                        NS.db.messagePreview.channels[channelKey] = value
+                        if NS.RefreshChatMessagePreview then
+                            NS.RefreshChatMessagePreview(nil, true)
+                        end
+                    end
+                )
+                checkbox:SetWidth(270)
+                channelCheckboxes[channelKey] = checkbox
+            end
+
+            checkbox.Text:SetText(channel.label)
+            checkbox:SetChecked(NS.db.messagePreview.channels[channelKey] == true)
+
+            local row = math.floor((index - 1) / 2)
+            local column = (index - 1) % 2
+            checkbox:ClearAllPoints()
+            checkbox:SetPoint(
+                "TOPLEFT",
+                preview,
+                "TOPLEFT",
+                18 + (column * 290),
+                channelStartY - (row * 28)
+            )
+            checkbox:Show()
+        end
+
+        for channelKey, checkbox in pairs(channelCheckboxes) do
+            if not visibleKeys[channelKey] then
+                checkbox:Hide()
+            end
+        end
+
+        local channelRows = math.max(1, math.ceil(#channels / 2))
+        local cardHeight = 398 + ((channelRows - 1) * 28)
+        preview:SetHeight(cardHeight)
+        content:SetHeight(math.max(740, 690 + cardHeight + 40))
+
+        if #channels == 0 then
+            channelsHint:SetText("No joined channels found. Join a channel to configure its preview.")
+        else
+            channelsHint:SetText("Each channel is off by default. Enable only the channels you want to preview.")
+        end
+    end
+
+    panel:HookScript("OnShow", RefreshPreviewChannelOptions)
+
+    local channelWatcher = CreateFrame("Frame")
+    for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "UPDATE_CHAT_WINDOWS", "CHANNEL_UI_UPDATE", "CHAT_MSG_CHANNEL_NOTICE" }) do
+        pcall(channelWatcher.RegisterEvent, channelWatcher, event)
+    end
+    channelWatcher:SetScript("OnEvent", RefreshPreviewChannelOptions)
+    RefreshPreviewChannelOptions()
 
     RegisterSubcategory(panel, "layoutCategoryID")
 end
