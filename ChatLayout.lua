@@ -170,6 +170,9 @@ local function ApplyEditBoxPosition(chatFrame)
     end
 
     ApplyEditBoxAppearance(editBox)
+    if NS.RefreshChatMessagePreview then
+        NS.RefreshChatMessagePreview(editBox)
+    end
 end
 
 local function ApplyEditBoxForInstance(editBox)
