@@ -17,6 +17,24 @@ local defaults = {
     shortenWorldChannels = true,
     worldChannelShowNumberPrefix = true,
     mentionAutocomplete = true,
+    messagePreview = {
+        enabled = true,
+        maxMessages = 3,
+        chatTypes = {
+            WHISPER = true,
+            PARTY = true,
+            INSTANCE_CHAT = true,
+            RAID = true,
+            RAID_WARNING = true,
+            GUILD = true,
+            OFFICER = true,
+            SAY = false,
+            YELL = false,
+            EMOTE = false,
+            BATTLEGROUND = false,
+        },
+        channels = {},
+    },
     notificationsEnabled = true,
     minimapButtonAngle = 220,
     chatTabNotifications = {},
@@ -139,6 +157,9 @@ init:SetScript("OnEvent", function(_, event, loadedName)
     ForeverBetterChatDB.editBoxHeight = SnapSliderValue(ForeverBetterChatDB.editBoxHeight, 32, 60, 2)
     ForeverBetterChatDB.editBoxFontSize = SnapSliderValue(ForeverBetterChatDB.editBoxFontSize, 14, 44, 2)
     ForeverBetterChatDB.editBoxHeaderFontSize = SnapSliderValue(ForeverBetterChatDB.editBoxHeaderFontSize, 10, 44, 2)
+    ForeverBetterChatDB.messagePreview.maxMessages = SnapSliderValue(
+        ForeverBetterChatDB.messagePreview.maxMessages, 0, 5, 1
+    )
 
     -- Upgrade values that were supplied by the previous addon defaults.
     -- Preserve any different value in case the user has customized it.
@@ -156,6 +177,7 @@ init:SetScript("OnEvent", function(_, event, loadedName)
     NS.db = ForeverBetterChatDB
 
     if NS.InitChatLayout then NS.InitChatLayout() end
+    if NS.InitChatPreview then NS.InitChatPreview() end
     if NS.InitChannelNames then NS.InitChannelNames() end
     if NS.InitChatNotifications then NS.InitChatNotifications() end
     if NS.InitMentions then NS.InitMentions() end
