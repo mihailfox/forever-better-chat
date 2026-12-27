@@ -10,6 +10,7 @@ Core.lua
 ChatFrames.lua
 ChatNotifications.lua
 ChatLayout.lua
+ChatPreview.lua
 ChannelNames.lua
 Mentions.lua
 Options.lua
