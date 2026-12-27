@@ -5,6 +5,7 @@ A chat quality-of-life addon for World of Warcraft Forever (client interface 160
 ## Features
 
 - Position the chat input below the chat frame, above the chat tabs, or independently at the center of the screen.
+- Preview the most recent messages for the selected whisper, chat type, or explicitly enabled channel beneath the centered chat input.
 - Adjust chat input offsets, height, message font size, and channel-header font size independently.
 - Shorten built-in chat labels, including distinct party, instance, and raid leader labels.
 - Customize world-channel abbreviations while preserving zone or city names.
@@ -25,6 +26,10 @@ Copy the `ForeverBetterChat` folder into your game's `Interface/AddOns` director
 ## Configuration
 
 Use `/fbc` or open the addon through WoW's Interface Options / Settings. Settings are grouped into **Chat Layout**, **Channel Labels**, **Chat Notifications**, and **Mentions** subcategories. The movable minimap button provides quick notification controls.
+
+### Center message preview
+
+The recent-message preview appears below the input only when **Chat Layout → Position Anchor** is set to **Center of screen**. It follows the active chat destination, showing the most recent messages for the selected whisper recipient or chat type. Configure the number of messages (0–5) and choose which chat types are included. Joined channels are listed separately and are disabled by default; enable General, Trade, or other channels individually. Preview history is held in memory for the current session and is not saved to SavedVariables.
 
 ### Channel labels
 
