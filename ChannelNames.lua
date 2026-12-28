@@ -337,8 +337,7 @@ local function FilterWorldChannelMessage(chatFrame, event, message, sender, lang
     end
 
     local shortenWorldChannels = NS.db.shortenWorldChannels == true
-    local showNumberPrefix = NS.db.worldChannelShowNumberPrefix == true
-    if not shortenWorldChannels and not showNumberPrefix then
+    if not shortenWorldChannels then
         return false
     end
 
@@ -361,15 +360,10 @@ local function FilterWorldChannelMessage(chatFrame, event, message, sender, lang
         end
     end
 
-    local displayLabel
-    if showNumberPrefix then
-        -- Blizzard wraps arg4 in brackets when it builds the hyperlink. This
-        -- produces "[N]: [Name]" rather than the default "[N. Name]".
-        displayLabel = channelNumber .. "]: [" .. displayName
-    else
-        displayLabel = displayName
-    end
-
+    -- Blizzard's ResolvePrefixedChannelName() parses the "N. " prefix
+    -- from arg4 before building the channel hyperlink. Keep that structure
+    -- intact and shorten only the channel-name portion.
+    local displayLabel = channelNumber .. ". " .. displayName
     displayLabel = GetChannelLabelPadding(chatFrame, displayLabel)
 
     return false, message, sender, language, displayLabel, target, flags,
