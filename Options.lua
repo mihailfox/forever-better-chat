@@ -661,7 +661,7 @@ local function CreateChannelLabelsPanel()
     local world = CreateOptionsCard(
         content,
         "WORLD CHANNELS",
-        "Shorten world-channel labels and show each shortened name in brackets. Optionally add a separate [number]: prefix.",
+        "Shorten world-channel names while preserving Blizzard's native channel-number format in incoming messages.",
         222,
         188
     )
@@ -687,16 +687,6 @@ local function CreateChannelLabelsPanel()
         end
     )
     numberOnlyCheckbox:SetPoint("TOPLEFT", world, "TOPLEFT", 18, -106)
-
-    local messageNumberPrefixCheckbox = CreateOptionsCheckbox(
-        world,
-        "Prefix incoming world-channel labels with [number]:",
-        NS.db.worldChannelShowNumberPrefix,
-        function(value)
-            NS.db.worldChannelShowNumberPrefix = value
-        end
-    )
-    messageNumberPrefixCheckbox:SetPoint("TOPLEFT", world, "TOPLEFT", 18, -144)
 
     local abbreviations = CreateOptionsCard(
         content,
