@@ -9,7 +9,7 @@ A chat quality-of-life addon for World of Warcraft Forever (client interface 160
 - Adjust chat input offsets, height, message font size, and channel-header font size independently.
 - Shorten built-in chat labels, including distinct party, instance, and raid leader labels.
 - Customize world-channel abbreviations while preserving zone or city names.
-- Display shortened world-channel names in square brackets, with an optional joined-channel number prefix (for example, `[Gen-Orgrimmar]` or `[1]: [Gen-Orgrimmar]`).
+- Display shortened world-channel names while retaining Blizzard's native channel-number format in incoming messages (for example, `[1. Gen-Orgrimmar]`).
 - Format Trade channels compactly: `Trade - English 44` → `[Tr-EN44]`, `Trade (Services) - English 44` → `[TrS-EN44]`, and `Trade (Local)` → `[Tr-Local]`. The Trade abbreviation can be changed to `T`, producing `[T-Local]`.
 - Configure whether Trade subtype and language/channel suffixes are included.
 - Use Blizzard's native autocomplete popup to insert `@CharacterName` suggestions without sending the message.
@@ -33,7 +33,7 @@ The recent-message preview appears below the input only when **Chat Layout → P
 
 ### Channel labels
 
-Default world-channel abbreviations are `Gen`, `Tr`, `LD`, `LFG`, and `WD`. For example, `General - Orgrimmar` is displayed as `[Gen-Orgrimmar]`, and `Trade - Orgrimmar` as `[Tr-Orgrimmar]`.
+Default world-channel abbreviations are `Gen`, `Tr`, `LD`, `LFG`, and `WD`. Chat-input headers can show the abbreviation without the channel number; incoming channel messages retain Blizzard's native channel-number prefix, for example `[1. Gen-Orgrimmar]`.
 
 Trade language channels use the selected Trade abbreviation plus an optional subtype initial and language/channel suffix. The subtype and language/channel suffix options can be toggled under **Channel Labels → Trade Channel Formatting**.
 
