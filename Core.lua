@@ -15,7 +15,6 @@ local defaults = {
     editBoxShowChannelNumber = false,
     shortenChannels = true,
     shortenWorldChannels = true,
-    worldChannelShowNumberPrefix = true,
     mentionAutocomplete = true,
     messagePreview = {
         enabled = true,
